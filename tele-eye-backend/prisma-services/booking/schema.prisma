@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/booking-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("BOOKING_DATABASE_URL")
+}
+
+enum SlotStatus {
+  AVAILABLE
+  BOOKED
+  LOCKED
+  CANCELLED
+}
+
+enum AppointmentStatus {
+  PENDING_PAYMENT
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+  REFUNDED
+  IN_PROGRESS
+}
+
+model SystemTimeSlot {
+  slot_template_id Int      @id @default(autoincrement())
+  start_time       DateTime @db.Time
+  end_time         DateTime @db.Time
+  shift_name       String?
+  is_active        Boolean  @default(true)
+}
+
+model DoctorAvailability {
+  availability_id  Int       @id @default(autoincrement())
+  doctor_id        Int
+  slot_template_id Int
+  day_of_week      Int
+  valid_from       DateTime  @db.Date
+  valid_to         DateTime? @db.Date
+  is_enabled       Boolean   @default(true)
+
+  @@unique([doctor_id, day_of_week, slot_template_id, valid_from])
+}
+
+model DoctorCalendarSlots {
+  slot_id           Int        @id @default(autoincrement())
+  doctor_id         Int
+  date_slot         DateTime   @db.Date
+  start_time        DateTime   @db.Time
+  end_time          DateTime   @db.Time
+  status            SlotStatus @default(AVAILABLE)
+  price             Decimal    @db.Decimal(10, 2)
+  is_locked         Boolean    @default(false)
+  locked_by_user_id Int?
+  locked_expires_at DateTime?
+
+  appointments Appointment[]
+
+  @@unique([doctor_id, date_slot, start_time])
+}
+
+model Appointment {
+  appointment_id  Int               @id @default(autoincrement())
+  slot_id         Int
+  patient_id      Int
+  doctor_id       Int
+  status          AppointmentStatus
+  meeting_link    String?
+  cancel_reason   String?
+  created_at      DateTime          @default(now())
+  actual_start_at DateTime?
+  actual_end_at   DateTime?
+
+  slot DoctorCalendarSlots @relation(fields: [slot_id], references: [slot_id])
+}
+
+model AppointmentReview {
+  review_id      Int      @id @default(autoincrement())
+  appointment_id Int      @unique
+  patient_id     Int
+  rating         Int
+  comment        String?
+  created_at     DateTime @default(now())
+}

@@ -15,6 +15,11 @@ import 'package:tele_eye_app/providers/doctor_provider.dart';
 import 'package:tele_eye_app/providers/appointment_provider.dart';
 import 'package:tele_eye_app/providers/admin_provider.dart';
 import 'package:tele_eye_app/providers/doctor_dashboard_provider.dart';
+import 'package:tele_eye_app/services/auth_service.dart';
+import 'package:tele_eye_app/services/profile_service.dart';
+import 'package:tele_eye_app/services/booking_service.dart';
+import 'package:tele_eye_app/services/admin_service.dart';
+import 'package:tele_eye_app/services/doctor_dashboard_service.dart';
 
 void main() {
   setUpAll(() async {
@@ -30,11 +35,21 @@ void main() {
     await tester.pumpWidget(
       MultiProvider(
         providers: [
-          ChangeNotifierProvider(create: (_) => AuthProvider()),
-          ChangeNotifierProvider(create: (_) => DoctorProvider()),
-          ChangeNotifierProvider(create: (_) => AppointmentProvider()),
-          ChangeNotifierProvider(create: (_) => AdminProvider()),
-          ChangeNotifierProvider(create: (_) => DoctorDashboardProvider()),
+          ChangeNotifierProvider(
+            create: (_) => AuthProvider(AuthService(), ProfileService()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => DoctorProvider(ProfileService()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => AppointmentProvider(BookingService()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => AdminProvider(AdminService()),
+          ),
+          ChangeNotifierProvider(
+            create: (_) => DoctorDashboardProvider(DoctorDashboardService()),
+          ),
         ],
         child: const MyApp(),
       ),

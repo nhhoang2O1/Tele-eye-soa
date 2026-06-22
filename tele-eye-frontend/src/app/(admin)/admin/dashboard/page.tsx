@@ -1,14 +1,87 @@
 'use client';
+
+import { useEffect, useState } from 'react';
 import { Users, Pill, Calendar, TrendingUp } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Link from 'next/link';
+import { adminApi } from '@/lib/api';
+
+interface AdminStats {
+  total_doctors: number;
+  total_drugs: number;
+  today_appointments: number;
+  total_revenue: number;
+}
+
+function formatRevenue(amount: number) {
+  return new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
 
 export default function AdminDashboard() {
-  const stats = [
-    { label: 'Tổng bác sĩ', value: '24', icon: <Users size={22} className="text-blue-500" />, bg: 'bg-blue-50', href: '/admin/doctors' },
-    { label: 'Danh mục thuốc', value: '48', icon: <Pill size={22} className="text-green-500" />, bg: 'bg-green-50', href: '/admin/drugs' },
-    { label: 'Lịch hẹn hôm nay', value: '12', icon: <Calendar size={22} className="text-sky-500" />, bg: 'bg-sky-50', href: '#' },
-    { label: 'Doanh thu tháng', value: '18.5M', icon: <TrendingUp size={22} className="text-violet-500" />, bg: 'bg-violet-50', href: '#' },
+  const [stats, setStats] = useState<AdminStats>({
+    total_doctors: 0,
+    total_drugs: 0,
+    today_appointments: 0,
+    total_revenue: 0,
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    adminApi
+      .getStats()
+      .then((statsRes) => {
+        if (!mounted) return;
+        setStats({
+          total_doctors: Number(statsRes.data?.total_doctors || 0),
+          total_drugs: Number(statsRes.data?.total_drugs || 0),
+          today_appointments: Number(statsRes.data?.today_appointments || 0),
+          total_revenue: Number(statsRes.data?.total_revenue || 0),
+        });
+      })
+      .finally(() => {
+        if (mounted) setLoading(false);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const cards = [
+    {
+      label: 'Tổng bác sĩ',
+      value: loading ? '...' : String(stats.total_doctors),
+      icon: <Users size={22} className="text-blue-500" />,
+      bg: 'bg-blue-50',
+      href: '/admin/doctors',
+    },
+    {
+      label: 'Danh mục thuốc',
+      value: loading ? '...' : String(stats.total_drugs),
+      icon: <Pill size={22} className="text-green-500" />,
+      bg: 'bg-green-50',
+      href: '/admin/drugs',
+    },
+    {
+      label: 'Lịch hẹn hôm nay',
+      value: loading ? '...' : String(stats.today_appointments),
+      icon: <Calendar size={22} className="text-sky-500" />,
+      bg: 'bg-sky-50',
+      href: '#',
+    },
+    {
+      label: 'Doanh thu',
+      value: loading ? '...' : formatRevenue(stats.total_revenue),
+      icon: <TrendingUp size={22} className="text-violet-500" />,
+      bg: 'bg-violet-50',
+      href: '#',
+    },
   ];
 
   return (
@@ -19,12 +92,18 @@ export default function AdminDashboard() {
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
-        {stats.map(s => (
-          <Link key={s.label} href={s.href} className="card card-hover card-body flex items-center gap-4">
-            <div className={`w-12 h-12 ${s.bg} rounded-xl flex items-center justify-center shrink-0`}>{s.icon}</div>
+        {cards.map((card) => (
+          <Link
+            key={card.label}
+            href={card.href}
+            className="card card-hover card-body flex items-center gap-4"
+          >
+            <div className={`w-12 h-12 ${card.bg} rounded-xl flex items-center justify-center shrink-0`}>
+              {card.icon}
+            </div>
             <div>
-              <p className="text-2xl font-bold text-slate-900">{s.value}</p>
-              <p className="text-xs text-slate-500">{s.label}</p>
+              <p className="text-2xl font-bold text-slate-900">{card.value}</p>
+              <p className="text-xs text-slate-500">{card.label}</p>
             </div>
           </Link>
         ))}

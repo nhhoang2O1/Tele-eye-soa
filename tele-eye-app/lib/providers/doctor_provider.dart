@@ -1,10 +1,12 @@
 // lib/providers/doctor_provider.dart
 import 'package:flutter/material.dart';
 import '../models/doctor_model.dart';
-import '../services/profile_service.dart';
+import '../services/interfaces/i_profile_service.dart';
 
 class DoctorProvider extends ChangeNotifier {
-  final ProfileService _profileService = ProfileService();
+  final IProfileService _profileService;
+
+  DoctorProvider(this._profileService);
 
   List<DoctorModel> _doctors = [];
   bool _isLoading = false;
@@ -29,6 +31,4 @@ class DoctorProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
-
 }
-

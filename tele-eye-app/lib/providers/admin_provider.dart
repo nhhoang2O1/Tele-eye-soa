@@ -1,10 +1,12 @@
 // lib/providers/admin_provider.dart
 import 'package:flutter/material.dart';
 import '../models/doctor_model.dart';
-import '../services/admin_service.dart';
+import '../services/interfaces/i_admin_service.dart';
 
 class AdminProvider extends ChangeNotifier {
-  final AdminService _adminService = AdminService();
+  final IAdminService _adminService;
+
+  AdminProvider(this._adminService);
 
   // ==================== DOCTORS ====================
   List<DoctorModel> _doctors = [];
@@ -23,6 +25,10 @@ class AdminProvider extends ChangeNotifier {
   String? get drugError => _drugError;
 
   // ==================== STATS ====================
+  int _totalDoctors = 0;
+  int get totalDoctors => _totalDoctors;
+  int _totalDrugs = 0;
+  int get totalDrugs => _totalDrugs;
   int _todayAppointments = 0;
   int get todayAppointments => _todayAppointments;
   double _totalRevenue = 0;
@@ -113,6 +119,8 @@ class AdminProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final stats = await _adminService.getAdminStats();
+      _totalDoctors = stats['total_doctors'] ?? 0;
+      _totalDrugs = stats['total_drugs'] ?? 0;
       _todayAppointments = stats['today_appointments'] ?? 0;
       _totalRevenue = (stats['total_revenue'] ?? 0).toDouble();
     } catch (e) {

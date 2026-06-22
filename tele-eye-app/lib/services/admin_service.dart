@@ -1,12 +1,14 @@
 // lib/services/admin_service.dart
 import '../config/api_config.dart';
 import 'api_service.dart';
+import 'interfaces/i_admin_service.dart';
 
-class AdminService {
+class AdminService implements IAdminService {
   final ApiService _api = ApiService();
 
   // ==================== DOCTORS ====================
 
+  @override
   Future<List<Map<String, dynamic>>> getAllDoctors() async {
     final response = await _api.get(ApiConfig.doctorList);
     return List<Map<String, dynamic>>.from(
@@ -14,6 +16,7 @@ class AdminService {
     );
   }
 
+  @override
   Future<Map<String, dynamic>> createDoctor({
     required String email,
     required String password,
@@ -37,6 +40,7 @@ class AdminService {
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<Map<String, dynamic>> updateDoctor(int doctorId, Map<String, dynamic> dto) async {
     final response = await _api.patch('${ApiConfig.doctorList}/$doctorId', body: dto);
     return Map<String, dynamic>.from(response);
@@ -44,6 +48,7 @@ class AdminService {
 
   // ==================== DRUGS ====================
 
+  @override
   Future<List<Map<String, dynamic>>> getAllDrugs({String? search}) async {
     final queryParams = search != null && search.isNotEmpty ? {'search': search} : null;
     final response = await _api.get(ApiConfig.drugs, queryParams: queryParams);
@@ -52,6 +57,7 @@ class AdminService {
     );
   }
 
+  @override
   Future<Map<String, dynamic>> createDrug({
     required String name,
     String? activeIngredient,
@@ -65,17 +71,20 @@ class AdminService {
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<Map<String, dynamic>> updateDrug(int drugId, Map<String, dynamic> dto) async {
     final response = await _api.patch('${ApiConfig.adminDrugs}/$drugId', body: dto);
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<void> deleteDrug(int drugId) async {
     await _api.delete('${ApiConfig.adminDrugs}/$drugId');
   }
 
   // ==================== STATS ====================
 
+  @override
   Future<Map<String, dynamic>> getAdminStats() async {
     final response = await _api.get(ApiConfig.adminStats);
     return Map<String, dynamic>.from(response);

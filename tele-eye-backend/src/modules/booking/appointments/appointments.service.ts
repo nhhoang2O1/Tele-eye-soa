@@ -9,6 +9,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { AppointmentStatus, FileType } from '@prisma/client';
+import { createDomainEvent } from '../../../common/contracts/domain-event.factory';
+import { DomainEventName } from '../../../common/contracts/domain-events';
+import { DomainEventPublisher } from '../../../common/events/domain-event.publisher';
 import { PrismaService } from '../../../database/prisma.service';
 import { MailService } from '../../mail/mail.service';
 import {
@@ -58,7 +61,12 @@ export class AppointmentService {
     private prisma: PrismaService,
     private readonly mailService: MailService,
     private readonly configService: ConfigService,
+    private readonly eventPublisher: DomainEventPublisher,
   ) { }
+
+  private publishEvent<TPayload>(name: DomainEventName, payload: TPayload) {
+    this.eventPublisher.publish(createDomainEvent(name, payload));
+  }
 
   private buildMeetingLink(appointmentId: number) {
     const uid = require('crypto').randomUUID().replace(/-/g, '').substring(0, 12);
@@ -178,6 +186,13 @@ export class AppointmentService {
         locked_by_user_id: null,
         locked_expires_at: null,
       },
+    });
+
+    this.publishEvent(DomainEventName.PaymentConfirmed, {
+      appointmentId: appointment.appointment_id,
+      transactionId: transaction.transaction_id,
+      amount: payment.amount,
+      paidAt: new Date().toISOString(),
     });
 
     return {
@@ -368,6 +383,14 @@ export class AppointmentService {
         },
       });
 
+      this.publishEvent(DomainEventName.AppointmentCreated, {
+        appointmentId: appointment.appointment_id,
+        patientId: patient.patient_id,
+        doctorId: slot.doctor_id,
+        slotId: slot.slot_id,
+        status: appointment.status,
+      });
+
       // KHÔNG tự CONFIRM ở đây nữa — để webhook SePay làm việc đó
 
       return {
@@ -459,6 +482,50 @@ export class AppointmentService {
     });
   }
 
+  async confirmPaymentFromPaymentService(
+    appointmentId: number,
+    payment: {
+      amount: number;
+      externalTransactionId: string;
+      paymentMethod: string;
+      description: string;
+      rawResponse?: unknown;
+    },
+  ) {
+    return await this.prisma.$transaction(async (tx) => {
+      const appointment = await tx.appointment.findUnique({
+        where: { appointment_id: appointmentId },
+        include: {
+          patient: true,
+          slot: true,
+        },
+      });
+
+      if (!appointment) {
+        throw new NotFoundException('Không tìm thấy lịch hẹn');
+      }
+
+      if (appointment.status === AppointmentStatus.CANCELLED) {
+        throw new BadRequestException('Lịch hẹn đã bị hủy');
+      }
+
+      const expectedAmount = Math.round(Number(appointment.slot.price || 0));
+      if (Math.round(payment.amount) !== expectedAmount) {
+        throw new BadRequestException(
+          `Số tiền thanh toán không khớp: nhận ${payment.amount}, yêu cầu ${expectedAmount}`,
+        );
+      }
+
+      return this.confirmAppointmentPayment(tx, appointment, {
+        amount: payment.amount,
+        externalTransactionId: payment.externalTransactionId,
+        paymentMethod: payment.paymentMethod,
+        description: payment.description,
+        rawResponse: payment.rawResponse,
+      });
+    });
+  }
+
   async getDoctorAppointmentsToday(userId: number) {
     const doctor = await this.prisma.doctor.findUnique({
       where: { user_id: userId },
@@ -521,6 +588,55 @@ export class AppointmentService {
     });
 
     return appointments;
+  }
+
+  async getAdminStats() {
+    const todayUTC = new Date();
+    const startOfDay = new Date(
+      Date.UTC(
+        todayUTC.getUTCFullYear(),
+        todayUTC.getUTCMonth(),
+        todayUTC.getUTCDate(),
+        0,
+        0,
+        0,
+        0,
+      ),
+    );
+    const endOfDay = new Date(
+      Date.UTC(
+        todayUTC.getUTCFullYear(),
+        todayUTC.getUTCMonth(),
+        todayUTC.getUTCDate(),
+        23,
+        59,
+        59,
+        999,
+      ),
+    );
+
+    const [todayAppointments, revenue] = await Promise.all([
+      this.prisma.appointment.count({
+        where: {
+          status: { not: 'CANCELLED' },
+          slot: {
+            date_slot: {
+              gte: startOfDay,
+              lte: endOfDay,
+            },
+          },
+        },
+      }),
+      this.prisma.transaction.aggregate({
+        where: { status: 'SUCCESS', type: 'PAYMENT' },
+        _sum: { amount: true },
+      }),
+    ]);
+
+    return {
+      today_appointments: todayAppointments,
+      total_revenue: Number(revenue._sum.amount || 0),
+    };
   }
 
   async startAppointment(userId: number, appointmentId: number) {
@@ -611,6 +727,16 @@ export class AppointmentService {
           actual_start_at: now,
         },
       });
+
+      this.publishEvent(DomainEventName.AppointmentStarted, {
+        appointmentId: updatedAppointment.appointment_id,
+        doctorId: updatedAppointment.doctor_id,
+        patientId: appointment.patient_id,
+        startedAt:
+          updatedAppointment.actual_start_at?.toISOString() ||
+          new Date().toISOString(),
+      });
+
 
       return {
         message: 'Ca khám đã chính thức bắt đầu.',
@@ -712,6 +838,9 @@ export class AppointmentService {
           patient: {
             select: { full_name: true, user: { select: { email: true } } },
           },
+          medical_record: {
+            select: { record_id: true },
+          },
         },
       });
 
@@ -730,12 +859,41 @@ export class AppointmentService {
         status: updatedAppointment.status,
         patientEmail: updatedAppointment.patient?.user?.email,
         patientName: updatedAppointment.patient?.full_name,
+        patientId: updatedAppointment.patient_id,
+        doctorId: updatedAppointment.doctor_id,
+        completedAt: updatedAppointment.actual_end_at,
+        recordId: updatedAppointment.medical_record?.record_id,
         enrichedDrugs: enrichedDrugs,
       };
     });
 
-    const { patientEmail, patientName, enrichedDrugs, ...finalResponse } =
-      result;
+    this.publishEvent(DomainEventName.AppointmentCompleted, {
+      appointmentId: result.appointment_id,
+      doctorId: result.doctorId,
+      patientId: result.patientId,
+      completedAt:
+        result.completedAt?.toISOString() || new Date().toISOString(),
+    });
+
+    if (result.recordId) {
+      this.publishEvent(DomainEventName.MedicalRecordCompleted, {
+        appointmentId: result.appointment_id,
+        recordId: result.recordId,
+        patientId: result.patientId,
+        doctorId: result.doctorId,
+      });
+    }
+
+    const {
+      patientEmail,
+      patientName,
+      patientId,
+      doctorId,
+      completedAt,
+      recordId,
+      enrichedDrugs,
+      ...finalResponse
+    } = result;
 
     if (this.mailService && patientEmail) {
       this.mailService
@@ -1038,6 +1196,14 @@ export class AppointmentService {
           locked_by_user_id: null,
           locked_expires_at: null,
         },
+      });
+
+      this.publishEvent(DomainEventName.AppointmentCancelled, {
+        appointmentId,
+        patientId: appointment.patient_id,
+        doctorId: appointment.doctor_id,
+        slotId: appointment.slot_id,
+        cancelledAt: new Date().toISOString(),
       });
 
       return {

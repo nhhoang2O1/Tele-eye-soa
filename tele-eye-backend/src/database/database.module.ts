@@ -1,9 +1,10 @@
 import { Global, Module } from '@nestjs/common';
+import { DomainEventPublisher } from '../common/events/domain-event.publisher';
 import { PrismaService } from './prisma.service';
 
-@Global() // Quan trọng: Đánh dấu Global để dùng Prisma ở mọi nơi không cần import lại DatabaseModule nhiều lần
+@Global()
 @Module({
-  providers: [PrismaService],
-  exports: [PrismaService], // Phải export thì module khác mới dùng được
+  providers: [PrismaService, DomainEventPublisher],
+  exports: [PrismaService, DomainEventPublisher],
 })
 export class DatabaseModule {}

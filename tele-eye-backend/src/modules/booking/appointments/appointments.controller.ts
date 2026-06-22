@@ -25,6 +25,7 @@ import {
   CompleteAppointmentDto,
   CreateAppointmentDto,
 } from './dto/appointment.dto';
+import { ReportingService } from '../../reporting/reporting.service';
 
 @ApiTags('Booking - Appointments')
 @Controller('booking/appointments')
@@ -32,6 +33,7 @@ export class AppointmentController {
   constructor(
     private readonly appointmentService: AppointmentService,
     private readonly configService: ConfigService,
+    private readonly reportingService: ReportingService,
   ) {}
 
   @Post()
@@ -58,6 +60,15 @@ export class AppointmentController {
     console.log('[SePay Webhook] received', { authorization, body });
     validateSepayAuthorization(this.configService, authorization);
     return this.appointmentService.handleSepayWebhook(body);
+  }
+
+  @Get('admin/stats')
+  @ApiBearerAuth()
+  @UseGuards(AuthGuard('jwt'), RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: '[ADMIN] Thống kê lịch hẹn hôm nay và doanh thu' })
+  async getAdminStats() {
+    return this.reportingService.getAdminDashboardStats();
   }
 
   // Bệnh nhân polling để biết đã thanh toán chưa

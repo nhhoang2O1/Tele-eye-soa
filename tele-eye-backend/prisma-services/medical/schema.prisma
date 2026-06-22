@@ -1,0 +1,88 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/medical-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("MEDICAL_DATABASE_URL")
+}
+
+enum FileType {
+  EYE_IMAGE
+  OLD_PRESCRIPTION
+  LAB_REPORT
+  OTHER
+}
+
+model EyeMedicalRecord {
+  record_id                  Int      @id @default(autoincrement())
+  appointment_id             Int      @unique
+  chief_complaint            String?
+  history_of_present_illness String?
+  diagnosis_od               String?
+  diagnosis_os               String?
+  icd_10_code                String?
+  management_plan            String?
+  doctor_notes               String?
+
+  glasses_prescription GlassesPrescription?
+  drug_prescription    DrugPrescription?
+}
+
+model Drug {
+  drug_id           Int     @id @default(autoincrement())
+  name              String  @unique
+  active_ingredient String?
+  unit              String?
+  usage_instruction String?
+  is_active         Boolean @default(true)
+
+  prescription_items PrescriptionItem[]
+}
+
+model DrugPrescription {
+  drug_rx_id Int      @id @default(autoincrement())
+  record_id  Int      @unique
+  created_at DateTime @default(now())
+
+  record EyeMedicalRecord  @relation(fields: [record_id], references: [record_id])
+  items  PrescriptionItem[]
+}
+
+model PrescriptionItem {
+  item_id    Int     @id @default(autoincrement())
+  drug_rx_id Int
+  drug_id    Int
+  quantity   Int
+  dosage     String?
+  note       String?
+
+  prescription DrugPrescription @relation(fields: [drug_rx_id], references: [drug_rx_id])
+  drug         Drug             @relation(fields: [drug_id], references: [drug_id])
+}
+
+model GlassesPrescription {
+  glasses_rx_id Int    @id @default(autoincrement())
+  record_id     Int    @unique
+  od_sphere     Float?
+  od_cylinder   Float?
+  od_axis       Int?
+  os_sphere     Float?
+  os_cylinder   Float?
+  os_axis       Int?
+  add_power     Float?
+  pd            Float?
+  note          String?
+
+  record EyeMedicalRecord @relation(fields: [record_id], references: [record_id])
+}
+
+model MedicalFile {
+  file_id        Int      @id @default(autoincrement())
+  appointment_id Int?
+  uploader_id    Int
+  file_url       String
+  file_type      FileType
+  created_at     DateTime @default(now())
+}

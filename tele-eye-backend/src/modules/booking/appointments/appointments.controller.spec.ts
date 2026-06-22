@@ -3,6 +3,7 @@ import { Test } from '@nestjs/testing';
 import * as sepayUtil from './sepay-webhook.util';
 import { AppointmentController } from './appointments.controller';
 import { AppointmentService } from './appointments.service';
+import { ReportingService } from '../../reporting/reporting.service';
 
 describe('AppointmentController', () => {
   let controller: AppointmentController;
@@ -17,6 +18,7 @@ describe('AppointmentController', () => {
     getMedicalRecordDetail: jest.Mock;
   };
   let configService: { get: jest.Mock };
+  let reportingService: { getAdminDashboardStats: jest.Mock };
 
   const mockReq = (userId: number, role = 'PATIENT') => ({
     user: { userId, role },
@@ -35,12 +37,16 @@ describe('AppointmentController', () => {
     };
 
     configService = { get: jest.fn() };
+    reportingService = {
+      getAdminDashboardStats: jest.fn(),
+    };
 
     const moduleRef = await Test.createTestingModule({
       controllers: [AppointmentController],
       providers: [
         { provide: AppointmentService, useValue: appointmentService },
         { provide: ConfigService, useValue: configService },
+        { provide: ReportingService, useValue: reportingService },
       ],
     }).compile();
 
@@ -110,6 +116,17 @@ describe('AppointmentController', () => {
       ).resolves.toEqual({ status: 'PAID' });
 
       expect(appointmentService.getPaymentStatus).toHaveBeenCalledWith(7, 3);
+    });
+  });
+
+  describe('getAdminStats', () => {
+    it('delegates dashboard stats to reportingService', async () => {
+      const stats = { today_appointments: 2, total_revenue: 100000 };
+      reportingService.getAdminDashboardStats.mockResolvedValue(stats);
+
+      await expect(controller.getAdminStats()).resolves.toEqual(stats);
+
+      expect(reportingService.getAdminDashboardStats).toHaveBeenCalled();
     });
   });
 

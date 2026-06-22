@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { AppointmentStatus, FileType } from '@prisma/client';
 import { Test } from '@nestjs/testing';
+import { DomainEventPublisher } from '../../../common/events/domain-event.publisher';
 import { PrismaService } from '../../../database/prisma.service';
 import { createPrismaMock, wirePrismaTransaction } from '../../../test-utils/prisma.mock';
 import { MailService } from '../../mail/mail.service';
@@ -16,6 +17,7 @@ describe('AppointmentService', () => {
   let service: AppointmentService;
   let prisma: ReturnType<typeof createPrismaMock>;
   let mailService: { sendMedicalRecordEmail: jest.Mock };
+  let eventPublisher: { publish: jest.Mock };
   let configValues: Record<string, string | undefined>;
   let configService: { get: jest.Mock };
   const originalFetch = global.fetch;
@@ -37,6 +39,9 @@ describe('AppointmentService', () => {
 
     mailService = {
       sendMedicalRecordEmail: jest.fn(),
+    };
+    eventPublisher = {
+      publish: jest.fn(),
     };
 
     configValues = {
@@ -63,6 +68,10 @@ describe('AppointmentService', () => {
         {
           provide: ConfigService,
           useValue: configService,
+        },
+        {
+          provide: DomainEventPublisher,
+          useValue: eventPublisher,
         },
       ],
     }).compile();

@@ -1,13 +1,15 @@
 // lib/providers/auth_provider.dart
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
-import '../services/auth_service.dart';
-import '../services/profile_service.dart';
+import '../services/interfaces/i_auth_service.dart';
+import '../services/interfaces/i_profile_service.dart';
 import '../services/storage_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final AuthService _authService = AuthService();
-  final ProfileService _profileService = ProfileService();
+  final IAuthService _authService;
+  final IProfileService _profileService;
+
+  AuthProvider(this._authService, this._profileService);
 
   UserModel? _currentUser;
   bool _isLoading = false;

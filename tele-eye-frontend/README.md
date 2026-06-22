@@ -26,7 +26,7 @@ pnpm install
 Tạo file `.env.local`:
 
 ```env
-NEXT_PUBLIC_API_URL=http://localhost:3000/api
+NEXT_PUBLIC_API_URL=http://localhost:8080/api
 ```
 
 ## Chạy dev
@@ -83,7 +83,7 @@ src/
 
 ## Kết nối Backend
 
-Backend NestJS chạy ở `http://localhost:3000`.
-Swagger docs: `http://localhost:3000/api`
+Backend SOA Gateway chạy ở `http://localhost:8080`.
+Public API: `http://localhost:8080/api`
 
-Tài khoản admin mặc định: `admin@test.com` / `admin123`
+Tài khoản admin demo: `admin@tele-eye.vn` / `123456`

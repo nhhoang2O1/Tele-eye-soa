@@ -49,7 +49,7 @@ class ApiConfig {
   // Admin
   static const String adminDrugs = '/admin/drugs';
   static String adminDrug(int id) => '/admin/drugs/$id';
-  static const String adminStats = '/booking/appointments/admin/stats';
+  static const String adminStats = '/admin/dashboard/stats';
 
   // Missing endpoints from Web
   static String paymentStatus(int id) => '/booking/appointments/$id/payment-status';

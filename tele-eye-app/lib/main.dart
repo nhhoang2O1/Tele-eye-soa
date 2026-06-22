@@ -11,6 +11,11 @@ import 'providers/doctor_provider.dart';
 import 'providers/appointment_provider.dart';
 import 'providers/admin_provider.dart';
 import 'providers/doctor_dashboard_provider.dart';
+import 'services/auth_service.dart';
+import 'services/profile_service.dart';
+import 'services/booking_service.dart';
+import 'services/admin_service.dart';
+import 'services/doctor_dashboard_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -18,11 +23,22 @@ void main() async {
   runApp(
     MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()..checkAuthStatus()),
-        ChangeNotifierProvider(create: (_) => DoctorProvider()),
-        ChangeNotifierProvider(create: (_) => AppointmentProvider()),
-        ChangeNotifierProvider(create: (_) => AdminProvider()),
-        ChangeNotifierProvider(create: (_) => DoctorDashboardProvider()),
+        ChangeNotifierProvider(
+          create: (_) =>
+              AuthProvider(AuthService(), ProfileService())..checkAuthStatus(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => DoctorProvider(ProfileService()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AppointmentProvider(BookingService()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => AdminProvider(AdminService()),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => DoctorDashboardProvider(DoctorDashboardService()),
+        ),
       ],
       child: const MyApp(),
     ),

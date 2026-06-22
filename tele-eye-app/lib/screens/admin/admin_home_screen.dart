@@ -44,9 +44,8 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   @override
   Widget build(BuildContext context) {
     final adminProvider = context.watch<AdminProvider>();
-    final totalDoctors = adminProvider.doctors.length;
-    final totalDrugs = adminProvider.drugs.length;
-    final loading = adminProvider.loadingDoctors || adminProvider.loadingDrugs;
+    final totalDoctors = adminProvider.totalDoctors;
+    final totalDrugs = adminProvider.totalDrugs;
     final loadingStats = adminProvider.loadingStats;
     final todayAppts = adminProvider.todayAppointments;
     final revenueStr = _formatRevenue(adminProvider.totalRevenue);
@@ -65,9 +64,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           // Stat cards - 2 cột trên mobile, 4 cột trên tablet
           if (isTablet)
             Row(children: [
-              Expanded(child: _buildStatCard(icon: Icons.people_outline, iconColor: brandCyan, value: loading ? '...' : '$totalDoctors', label: 'Tổng bác sĩ')),
+              Expanded(child: _buildStatCard(icon: Icons.people_outline, iconColor: brandCyan, value: loadingStats ? '...' : '$totalDoctors', label: 'Tổng bác sĩ')),
               const SizedBox(width: 14),
-              Expanded(child: _buildStatCard(icon: Icons.medication_outlined, iconColor: const Color(0xFF22C55E), value: loading ? '...' : '$totalDrugs', label: 'Danh mục thuốc')),
+              Expanded(child: _buildStatCard(icon: Icons.medication_outlined, iconColor: const Color(0xFF22C55E), value: loadingStats ? '...' : '$totalDrugs', label: 'Danh mục thuốc')),
               const SizedBox(width: 14),
               Expanded(child: _buildStatCard(icon: Icons.calendar_today_outlined, iconColor: const Color(0xFFF59E0B), value: loadingStats ? '...' : '$todayAppts', label: 'Lịch hẹn hôm nay')),
               const SizedBox(width: 14),
@@ -76,9 +75,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           else
             Column(children: [
               Row(children: [
-                Expanded(child: _buildStatCard(icon: Icons.people_outline, iconColor: brandCyan, value: loading ? '...' : '$totalDoctors', label: 'Bác sĩ')),
+                Expanded(child: _buildStatCard(icon: Icons.people_outline, iconColor: brandCyan, value: loadingStats ? '...' : '$totalDoctors', label: 'Bác sĩ')),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard(icon: Icons.medication_outlined, iconColor: const Color(0xFF22C55E), value: loading ? '...' : '$totalDrugs', label: 'Thuốc')),
+                Expanded(child: _buildStatCard(icon: Icons.medication_outlined, iconColor: const Color(0xFF22C55E), value: loadingStats ? '...' : '$totalDrugs', label: 'Thuốc')),
               ]),
               const SizedBox(height: 12),
               Row(children: [

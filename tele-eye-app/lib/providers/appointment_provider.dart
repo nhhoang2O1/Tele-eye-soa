@@ -2,11 +2,12 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../models/appointment_model.dart';
-import '../services/api_service.dart';
-import '../config/api_config.dart';
+import '../services/interfaces/i_booking_service.dart';
 
 class AppointmentProvider extends ChangeNotifier {
-  final ApiService _api = ApiService();
+  final IBookingService _bookingService;
+
+  AppointmentProvider(this._bookingService);
 
   List<AppointmentModel> _appointments = [];
   bool _isLoading = false;
@@ -22,13 +23,16 @@ class AppointmentProvider extends ChangeNotifier {
     Future.microtask(() => notifyListeners());
 
     try {
-      final response = await _api.get(ApiConfig.myAppointments);
+      final response = await _bookingService.getMyAppointments();
       debugPrint('>>> loadAppointments response type: ${response.runtimeType}');
       debugPrint('>>> loadAppointments response: $response');
-      final List<dynamic> data = response is List ? response : (response['data'] ?? response['appointments'] ?? []);
+      final List<dynamic> data = response is List
+          ? response
+          : (response['data'] ?? response['appointments'] ?? []);
       debugPrint('>>> loadAppointments data count: ${data.length}');
       _appointments = data
-          .map((e) => AppointmentModel.fromJson(_normalizeAppointment(Map<String, dynamic>.from(e))))
+          .map((e) => AppointmentModel.fromJson(
+              _normalizeAppointment(Map<String, dynamic>.from(e))))
           .toList();
       debugPrint('>>> loadAppointments parsed: ${_appointments.length} items');
     } catch (e, stack) {
@@ -85,11 +89,13 @@ class AppointmentProvider extends ChangeNotifier {
       // DB lưu UTC, cộng 7h để ra giờ VN (khớp với booking screen)
       if (startTime.toString().isNotEmpty) {
         try {
-          final startDt = DateTime.parse(startTime.toString()).add(const Duration(hours: 7));
+          final startDt =
+              DateTime.parse(startTime.toString()).add(const Duration(hours: 7));
           final endDt = endTime.toString().isNotEmpty
               ? DateTime.parse(endTime.toString()).add(const Duration(hours: 7))
               : startDt.add(const Duration(minutes: 30));
-          time = '${DateFormat('HH:mm').format(startDt)} - ${DateFormat('HH:mm').format(endDt)}';
+          time =
+              '${DateFormat('HH:mm').format(startDt)} - ${DateFormat('HH:mm').format(endDt)}';
         } catch (_) {
           time = startTime.toString().split('T').last.substring(0, 5);
         }
@@ -97,9 +103,11 @@ class AppointmentProvider extends ChangeNotifier {
     }
 
     // Fee (backend trả Decimal dạng String, cần parse sang int)
-    final rawFee = json['consultation_fee'] ?? json['fee'] ??
+    final rawFee = json['consultation_fee'] ??
+        json['fee'] ??
         (json['doctor'] != null ? json['doctor']['consultation_fee'] ?? 0 : 0);
-    final fee = rawFee is int ? rawFee : int.tryParse(rawFee.toString()) ?? 0;
+    final fee =
+        rawFee is int ? rawFee : int.tryParse(rawFee.toString()) ?? 0;
 
     return {
       'id': json['appointment_id'] ?? json['id'] ?? 0,
@@ -112,4 +120,3 @@ class AppointmentProvider extends ChangeNotifier {
     };
   }
 }
-

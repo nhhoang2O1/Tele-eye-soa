@@ -1,0 +1,37 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/notification-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("NOTIFICATION_DATABASE_URL")
+}
+
+model NotificationLog {
+  id         Int      @id @default(autoincrement())
+  user_id    Int?
+  channel    String
+  subject    String?
+  payload    Json?
+  status     String
+  created_at DateTime @default(now())
+}
+
+model EmailOutbox {
+  id            Int       @id @default(autoincrement())
+  to_email      String
+  subject       String
+  html          String
+  status        String    @default("PENDING")
+  retry_count   Int       @default(0)
+  last_error    String?
+  next_retry_at DateTime?
+  created_at    DateTime  @default(now())
+}
+
+model NotificationPreference {
+  user_id       Int     @id
+  email_enabled Boolean @default(true)
+  app_enabled   Boolean @default(true)
+}

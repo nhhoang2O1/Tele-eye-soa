@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000/api';
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8080/api';
 
 export const api = axios.create({
   baseURL: API_BASE,
@@ -113,4 +113,9 @@ export const drugApi = {
   update: (id: number, data: object) =>
     api.patch(`/admin/drugs/${id}`, data),
   remove: (id: number) => api.delete(`/admin/drugs/${id}`),
+};
+
+// ===== ADMIN =====
+export const adminApi = {
+  getStats: () => api.get('/admin/dashboard/stats'),
 };

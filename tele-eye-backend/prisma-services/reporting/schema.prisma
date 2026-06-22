@@ -1,0 +1,26 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/reporting-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("REPORTING_DATABASE_URL")
+}
+
+model AdminDashboardStats {
+  id                 Int      @id @default(1)
+  total_doctors      Int      @default(0)
+  total_drugs        Int      @default(0)
+  today_appointments Int      @default(0)
+  total_revenue      Decimal  @default(0) @db.Decimal(12, 2)
+  updated_at         DateTime @updatedAt
+}
+
+model ReportingEvent {
+  id          Int      @id @default(autoincrement())
+  event_name  String
+  payload     Json
+  occurred_at DateTime
+  consumed_at DateTime @default(now())
+}

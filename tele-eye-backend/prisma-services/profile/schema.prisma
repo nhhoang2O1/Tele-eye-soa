@@ -1,0 +1,64 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/profile-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("PROFILE_DATABASE_URL")
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+model Patient {
+  patient_id    Int       @id @default(autoincrement())
+  user_id       Int       @unique
+  full_name     String
+  phone_number  String?
+  avatar_url    String?
+  date_of_birth DateTime? @db.Date
+  gender        Gender?
+  address       String?
+  created_at    DateTime  @default(now())
+}
+
+model Doctor {
+  doctor_id        Int      @id @default(autoincrement())
+  user_id          Int      @unique
+  full_name        String
+  title            String?
+  license_number   String?  @unique
+  phone_number     String?
+  bio              String?
+  experience_years Int?
+  avatar_url       String?
+  is_verified      Boolean  @default(false)
+  consultation_fee Decimal  @db.Decimal(10, 2)
+  created_at       DateTime @default(now())
+
+  specializations DoctorSpecialization[]
+}
+
+model Specialization {
+  spec_id     Int     @id @default(autoincrement())
+  name        String  @unique
+  description String?
+  icon_url    String?
+  is_active   Boolean @default(true)
+
+  doctors DoctorSpecialization[]
+}
+
+model DoctorSpecialization {
+  doctor_id Int
+  spec_id   Int
+
+  doctor Doctor         @relation(fields: [doctor_id], references: [doctor_id])
+  spec   Specialization @relation(fields: [spec_id], references: [spec_id])
+
+  @@id([doctor_id, spec_id])
+}

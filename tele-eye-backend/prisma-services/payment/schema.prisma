@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../node_modules/@prisma/payment-client"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("PAYMENT_DATABASE_URL")
+}
+
+enum PaymentType {
+  PAYMENT
+  REFUND
+  WITHDRAW
+  TOP_UP
+}
+
+enum TransactionStatus {
+  PENDING
+  SUCCESS
+  FAILED
+}
+
+model Transaction {
+  transaction_id          Int               @id @default(autoincrement())
+  user_id                 Int
+  amount                  Decimal           @db.Decimal(12, 2)
+  type                    PaymentType
+  status                  TransactionStatus
+  payment_method          String?
+  external_transaction_id String?           @unique
+  description             String?
+  raw_response            Json?
+  created_at              DateTime          @default(now())
+
+  appointment_payments AppointmentPayment[]
+}
+
+model AppointmentPayment {
+  id             Int      @id @default(autoincrement())
+  appointment_id Int      @unique
+  transaction_id Int
+  amount         Decimal  @db.Decimal(12, 2)
+  created_at     DateTime @default(now())
+
+  transaction Transaction @relation(fields: [transaction_id], references: [transaction_id])
+}

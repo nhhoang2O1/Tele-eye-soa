@@ -2,10 +2,12 @@
 import '../config/api_config.dart';
 import 'api_service.dart';
 import 'storage_service.dart';
+import 'interfaces/i_auth_service.dart';
 
-class AuthService {
+class AuthService implements IAuthService {
   final ApiService _api = ApiService();
 
+  @override
   Future<Map<String, dynamic>> register({
     required String email,
     required String password,
@@ -19,6 +21,7 @@ class AuthService {
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<Map<String, dynamic>> verifyEmail({
     required String email,
     required String token,
@@ -30,6 +33,7 @@ class AuthService {
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,
@@ -52,6 +56,7 @@ class AuthService {
     return data;
   }
 
+  @override
   Future<void> logout() async {
     try {
       final refreshToken = await StorageService.getRefreshToken();
@@ -67,6 +72,7 @@ class AuthService {
     }
   }
 
+  @override
   Future<bool> refreshTokens() async {
     try {
       final refreshToken = await StorageService.getRefreshToken();

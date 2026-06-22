@@ -1,20 +1,24 @@
 // lib/services/profile_service.dart
 import '../config/api_config.dart';
 import 'api_service.dart';
+import 'interfaces/i_profile_service.dart';
 
-class ProfileService {
+class ProfileService implements IProfileService {
   final ApiService _api = ApiService();
 
+  @override
   Future<Map<String, dynamic>> getMyProfile() async {
     final response = await _api.get(ApiConfig.patientProfile);
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<Map<String, dynamic>> getDoctorProfile() async {
     final response = await _api.get(ApiConfig.doctorProfile);
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<Map<String, dynamic>> updateMyProfile({
     String? fullName,
     String? phoneNumber,
@@ -35,6 +39,7 @@ class ProfileService {
     return Map<String, dynamic>.from(response);
   }
 
+  @override
   Future<List<Map<String, dynamic>>> getDoctors() async {
     final response = await _api.get(ApiConfig.doctorList);
     return List<Map<String, dynamic>>.from(
