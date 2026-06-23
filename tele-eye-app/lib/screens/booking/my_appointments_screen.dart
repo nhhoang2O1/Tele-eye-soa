@@ -7,6 +7,7 @@ import '../../models/appointment_model.dart';
 import '../../widgets/app_sidebar.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../medical_records/medical_record_screen.dart';
+import 'payment_qr_screen.dart';
 
 class MyAppointmentsScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -36,7 +37,9 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
 
     // Lọc danh sách dựa trên tab
     List<AppointmentModel> filteredAppointments = appointmentProvider.appointments;
-    if (_selectedTab == 'Sắp tới') {
+    if (_selectedTab == 'Chờ thanh toán') {
+      filteredAppointments = filteredAppointments.where((a) => a.status == 'PENDING_PAYMENT').toList();
+    } else if (_selectedTab == 'Sắp tới') {
       filteredAppointments = filteredAppointments.where((a) => a.status == 'CONFIRMED').toList();
     } else if (_selectedTab == 'Đã hoàn thành') {
       filteredAppointments = filteredAppointments.where((a) => a.status == 'COMPLETED').toList();
@@ -54,6 +57,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
             scrollDirection: Axis.horizontal,
             child: Row(children: [
               _buildTabButton('Tất cả'),
+              _buildTabButton('Chờ thanh toán'),
               _buildTabButton('Sắp tới'),
               _buildTabButton('Đã hoàn thành'),
               _buildTabButton('Đã huỷ'),
@@ -135,6 +139,10 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       badgeBgColor = const Color(0xFFD1FAE5);
       badgeTextColor = const Color(0xFF047857);
       badgeText = 'Hoàn thành';
+    } else if (apt.status == 'PENDING_PAYMENT') {
+      badgeBgColor = const Color(0xFFFEF3C7);
+      badgeTextColor = const Color(0xFFB45309);
+      badgeText = 'Chờ thanh toán';
     } else {
       badgeBgColor = const Color(0xFFFEE2E2);
       badgeTextColor = const Color(0xFFB91C1C);
@@ -243,6 +251,29 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
                 label: const Text('Vào phòng khám', style: TextStyle(fontWeight: FontWeight.w600)),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: brandCyan,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+              )
+            else if (apt.status == 'PENDING_PAYMENT')
+              ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PaymentQRScreen(
+                        appointmentId: int.parse(apt.id.toString()),
+                        amount: apt.fee.toDouble(),
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.payment_outlined, size: 18),
+                label: const Text('Thanh toán ngay', style: TextStyle(fontWeight: FontWeight.w600)),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFF59E0B),
                   foregroundColor: Colors.white,
                   elevation: 0,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),

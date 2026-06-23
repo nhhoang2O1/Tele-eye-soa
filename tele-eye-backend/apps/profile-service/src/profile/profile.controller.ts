@@ -20,6 +20,11 @@ export class ProfileController {
     return this.profileService.updateDoctorMe(req, dto);
   }
 
+  @Get('profile/doctors/me')
+  getDoctorMe(@Req() req: any) {
+    return this.profileService.getDoctorMe(req);
+  }
+
   @Patch('profile/doctors/:id')
   updateDoctor(@Param('id') id: string, @Body() dto: any) {
     return this.profileService.updateDoctorByAdmin(+id, dto);

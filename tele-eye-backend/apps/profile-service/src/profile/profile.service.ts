@@ -94,13 +94,32 @@ export class ProfileService {
     return this.updateDoctorByAdmin(doctor.doctor_id, dto);
   }
 
+  async getDoctorMe(req: any) {
+    const user = requireUser(req, ['DOCTOR']);
+    const doctor = await this.prisma.doctor.findUnique({
+      where: { user_id: user.userId },
+      include: { specializations: { include: { spec: true } } },
+    });
+    if (!doctor) throw new NotFoundException('Doctor profile not found');
+    const formatted = this.formatDoctor(doctor);
+    return {
+      ...formatted,
+      email: user.email,
+      role: user.role,
+    };
+  }
+
   async getPatientMe(req: any) {
     const user = requireUser(req, ['PATIENT']);
     const patient = await this.prisma.patient.findUnique({
       where: { user_id: user.userId },
     });
     if (!patient) throw new NotFoundException('Patient profile not found');
-    return patient;
+    return {
+      ...patient,
+      email: user.email,
+      role: user.role,
+    };
   }
 
   async updatePatientMe(req: any, dto: any) {

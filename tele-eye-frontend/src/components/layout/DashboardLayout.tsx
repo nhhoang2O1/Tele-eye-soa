@@ -1,5 +1,5 @@
 'use client';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/store/authStore';
 import Sidebar from './Sidebar';
@@ -12,8 +12,15 @@ interface Props {
 export default function DashboardLayout({ children, allowedRoles }: Props) {
   const { isAuthenticated, user } = useAuthStore();
   const router = useRouter();
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    
     if (!isAuthenticated) {
       router.replace('/login');
       return;
@@ -21,9 +28,9 @@ export default function DashboardLayout({ children, allowedRoles }: Props) {
     if (allowedRoles && user && !allowedRoles.includes(user.role)) {
       router.replace('/');
     }
-  }, [isAuthenticated, user, allowedRoles, router]);
+  }, [isAuthenticated, user, allowedRoles, router, hydrated]);
 
-  if (!isAuthenticated) return null;
+  if (!hydrated || !isAuthenticated) return null;
 
   return (
     <div className="flex min-h-screen bg-slate-50">

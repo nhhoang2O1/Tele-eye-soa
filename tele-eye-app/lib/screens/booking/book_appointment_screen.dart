@@ -89,7 +89,7 @@ class _BookAppointmentScreenState extends State<BookAppointmentScreen> {
       setState(() => _submitting = false);
 
       final appointmentId = result['appointment_id'] as int? ?? 0;
-      final slotPrice = double.tryParse(_selectedSlot!['price'].toString()) ?? 0.0;
+      final slotPrice = double.tryParse(result['amount']?.toString() ?? _selectedSlot!['price'].toString()) ?? 0.0;
 
       // Bước 3: Mở màn hình thanh toán bằng mã QR SePay
       final paymentSuccess = await Navigator.push<bool>(

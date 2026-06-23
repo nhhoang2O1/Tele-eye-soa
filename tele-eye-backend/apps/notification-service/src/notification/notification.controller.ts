@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Post, Req } from '@nestjs/common';
+import { EventPattern, Payload } from '@nestjs/microservices';
 import { requireUser } from '../../../../libs/soa-runtime/src/http-client';
 import { SoaNotificationService } from './notification.service';
 
@@ -9,6 +10,11 @@ export class SoaNotificationController {
   @Post('internal/events')
   consumeEvent(@Body() dto: any) {
     return this.notificationService.consumeEvent(dto);
+  }
+
+  @EventPattern('test_notification')
+  handleTestNotification(@Payload() data: any) {
+    console.log('📬 Received test_notification from RabbitMQ:', data);
   }
 
   @Get('notifications/my')

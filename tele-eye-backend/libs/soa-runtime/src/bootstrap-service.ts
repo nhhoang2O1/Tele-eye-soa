@@ -1,5 +1,6 @@
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { Transport, MicroserviceOptions } from '@nestjs/microservices';
 
 export async function bootstrapService(
   module: any,
@@ -7,6 +8,7 @@ export async function bootstrapService(
     name: string;
     port: number;
     globalPrefix?: string;
+    rabbitmqQueue?: string;
   },
 ) {
   const app = await NestFactory.create(module);
@@ -28,6 +30,21 @@ export async function bootstrapService(
     }),
   );
 
-  await app.listen(options.port);
+  if (options.rabbitmqQueue) {
+    app.connectMicroservice<MicroserviceOptions>({
+      transport: Transport.RMQ,
+      options: {
+        urls: [process.env.RABBITMQ_URL || 'amqp://localhost:5672'],
+        queue: options.rabbitmqQueue,
+        queueOptions: {
+          durable: false,
+        },
+      },
+    });
+    await app.startAllMicroservices();
+    console.log(`${options.name} connected to RabbitMQ queue: ${options.rabbitmqQueue}`);
+  }
+
+  await app.listen(options.port, '0.0.0.0');
   console.log(`${options.name} listening on http://localhost:${options.port}`);
 }

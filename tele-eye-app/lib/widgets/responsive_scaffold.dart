@@ -54,6 +54,9 @@ class ResponsiveScaffold extends StatelessWidget {
       backgroundColor: backgroundColor,
       floatingActionButton: floatingActionButton,
       bottomNavigationBar: bottomNavigationBar,
+      drawer: showBackButton ? null : Drawer(
+        child: sidebar,
+      ),
       appBar: _buildAppBar(context),
       body: body,
     );
@@ -71,7 +74,7 @@ class ResponsiveScaffold extends StatelessWidget {
               onPressed: onBack ?? () => Navigator.of(context).pop(),
             )
           : null,
-      automaticallyImplyLeading: false,
+      automaticallyImplyLeading: true,
       title: Text(title,
           style: const TextStyle(
               fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),

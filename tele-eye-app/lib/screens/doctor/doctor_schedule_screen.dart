@@ -135,28 +135,6 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
           style: ElevatedButton.styleFrom(backgroundColor: brandCyan, foregroundColor: Colors.white, elevation: 0, padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
           child: _saving ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)) : const Text('Lưu lịch làm việc', style: TextStyle(fontWeight: FontWeight.bold)),
         )),
-        const SizedBox(height: 16),
-        SizedBox(width: double.infinity, child: OutlinedButton(
-          onPressed: () async {
-            final messenger = ScaffoldMessenger.of(context);
-            try {
-              await context.read<DoctorDashboardProvider>().generateSlots();
-              if (mounted) {
-                messenger.showSnackBar(
-                  const SnackBar(content: Text('Đã sinh slot thành công!'), backgroundColor: Colors.green),
-                );
-              }
-            } catch (e) {
-              if (mounted) {
-                messenger.showSnackBar(
-                  SnackBar(content: Text('Lỗi sinh slot: $e'), backgroundColor: Colors.red),
-                );
-              }
-            }
-          },
-          style: OutlinedButton.styleFrom(foregroundColor: brandCyan, side: const BorderSide(color: brandCyan), padding: const EdgeInsets.symmetric(vertical: 14), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
-          child: const Text('Sinh slot hệ thống', style: TextStyle(fontWeight: FontWeight.bold)),
-        )),
       ]),
     );
 

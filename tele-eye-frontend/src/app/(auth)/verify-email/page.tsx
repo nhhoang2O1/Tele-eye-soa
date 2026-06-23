@@ -2,13 +2,14 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useForm } from 'react-hook-form';
-import { Mail, ShieldCheck, ArrowRight } from 'lucide-react';
+import { ArrowRight, Mail, RefreshCw, ShieldCheck } from 'lucide-react';
 import toast from 'react-hot-toast';
 import AuthLayout from '@/components/layout/AuthLayout';
 import { authApi } from '@/lib/api';
 
 function VerifyEmailContent() {
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const searchParams = useSearchParams();
   const email = searchParams.get('email') || '';
   const router = useRouter();
@@ -26,6 +27,24 @@ function VerifyEmailContent() {
       toast.error(msg);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!email) {
+      toast.error('Không tìm thấy email để gửi lại mã OTP');
+      return;
+    }
+
+    setResending(true);
+    try {
+      await authApi.resendOtp({ email });
+      toast.success('Đã gửi lại mã OTP. Vui lòng kiểm tra email.');
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message || 'Không thể gửi lại mã OTP';
+      toast.error(msg);
+    } finally {
+      setResending(false);
     }
   };
 
@@ -59,9 +78,31 @@ function VerifyEmailContent() {
             </div>
 
             <button type="submit" disabled={loading} className="btn-primary btn-lg w-full">
-              {loading ? <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" /> : <><ShieldCheck size={18} /> Xác thực<ArrowRight size={18} /></>}
+              {loading ? (
+                <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+              ) : (
+                <>
+                  <ShieldCheck size={18} />
+                  Xác thực
+                  <ArrowRight size={18} />
+                </>
+              )}
             </button>
           </form>
+
+          <button
+            type="button"
+            disabled={loading || resending}
+            onClick={handleResend}
+            className="mt-5 inline-flex items-center justify-center gap-2 text-sm font-semibold text-sky-500 hover:text-sky-600 disabled:opacity-60"
+          >
+            {resending ? (
+              <span className="w-4 h-4 border-2 border-sky-500 border-t-transparent rounded-full animate-spin" />
+            ) : (
+              <RefreshCw size={16} />
+            )}
+            {resending ? 'Đang gửi lại...' : 'Gửi lại mã OTP'}
+          </button>
         </div>
       </div>
     </AuthLayout>

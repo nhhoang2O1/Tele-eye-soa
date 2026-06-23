@@ -49,6 +49,8 @@ export const authApi = {
     api.post('/auth/login', data),
   verifyEmail: (data: { email: string; token: string }) =>
     api.post('/auth/verify-email', data),
+  resendOtp: (data: { email: string }) =>
+    api.post('/auth/resend-otp', data),
   logout: (refreshToken: string) =>
     api.post('/auth/logout', { refreshToken }),
   refresh: (refreshToken: string) =>
@@ -103,6 +105,7 @@ export const appointmentApi = {
     api.patch(`/booking/appointments/${id}/complete`, data),
   getMedicalRecord: (id: number) =>
     api.get(`/booking/appointments/${id}/medical-record`),
+  cancel: (id: number) => api.delete(`/booking/appointments/${id}/cancel`),
 };
 
 // ===== DRUGS =====
@@ -117,5 +120,5 @@ export const drugApi = {
 
 // ===== ADMIN =====
 export const adminApi = {
-  getStats: () => api.get('/admin/dashboard/stats'),
+  getStats: () => api.get('/profile/admin/stats'),
 };

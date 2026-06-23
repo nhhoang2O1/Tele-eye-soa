@@ -28,6 +28,7 @@ const apps = [
 ];
 
 function loadSoaEnv() {
+  const fileEnv = {};
   const envFile = path.join(process.cwd(), '.env');
   if (fs.existsSync(envFile)) {
     const lines = fs.readFileSync(envFile, 'utf8').split(/\r?\n/);
@@ -38,7 +39,8 @@ function loadSoaEnv() {
       if (eq === -1) continue;
       const key = trimmed.slice(0, eq).trim();
       const value = stripQuotes(trimmed.slice(eq + 1).trim());
-      if (process.env[key] === undefined) process.env[key] = value;
+      fileEnv[key] = value;
+      process.env[key] = value;
     }
   }
 
@@ -53,7 +55,7 @@ function loadSoaEnv() {
   process.env.REPORTING_SERVICE_URL ||= 'http://localhost:8087';
 
   for (const service of services) {
-    process.env[service.envKey] ||= serviceDatabaseUrl(service.dbName);
+    process.env[service.envKey] = fileEnv[service.envKey] || serviceDatabaseUrl(service.dbName);
   }
 
   return process.env;

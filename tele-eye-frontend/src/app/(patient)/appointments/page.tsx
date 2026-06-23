@@ -21,9 +21,10 @@ export default function AppointmentsPage() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
-  const filters = ['ALL', 'CONFIRMED', 'COMPLETED', 'CANCELLED'];
+  const filters = ['ALL', 'PENDING_PAYMENT', 'CONFIRMED', 'COMPLETED', 'CANCELLED'];
   const filterLabels: Record<string, string> = {
     ALL: 'Tất cả',
+    PENDING_PAYMENT: 'Chờ thanh toán',
     CONFIRMED: 'Sắp tới',
     COMPLETED: 'Đã hoàn thành',
     CANCELLED: 'Đã huỷ',
@@ -111,6 +112,26 @@ export default function AppointmentsPage() {
 
                   <div className="flex flex-col items-end gap-2">
                     <span className={s.cls}>{s.label}</span>
+
+                    {appt.status === 'PENDING_PAYMENT' && (
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            if (!appt.slot) return;
+                            sessionStorage.setItem('booking_slot', JSON.stringify({
+                              ...appt.slot,
+                              doctor: appt.doctor,
+                            }));
+                            sessionStorage.setItem('booking_appointment_id', String(appt.appointment_id));
+                            window.location.href = '/booking/confirm';
+                          }}
+                          className="btn-primary text-xs flex items-center gap-1 px-3 py-1.5 bg-amber-500 hover:bg-amber-600"
+                        >
+                          <FileText size={13} /> Thanh toán tiếp
+                        </button>
+
+                      </div>
+                    )}
 
                     {appt.status === 'CONFIRMED' && appt.meeting_link && (
                       <a
