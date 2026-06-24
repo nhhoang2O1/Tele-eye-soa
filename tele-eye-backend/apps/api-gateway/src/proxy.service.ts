@@ -59,6 +59,8 @@ export class GatewayProxyService {
     const target = this.resolveTarget(apiPath);
     const targetUrl = new URL(`${target.baseUrl}/api${apiPath}`);
 
+    console.log(`[Gateway API Proxy] ${req.method} ${req.originalUrl} -> ${targetUrl.toString()}`);
+
     for (const [key, value] of Object.entries(req.query)) {
       if (Array.isArray(value)) {
         value.forEach((item) => targetUrl.searchParams.append(key, String(item)));
@@ -68,11 +70,18 @@ export class GatewayProxyService {
     }
 
     const headers = await this.forwardHeaders(req);
+    // Forward the authorization header if it wasn't intercepted (e.g. SePay Apikey authorization)
+    if (req.headers.authorization && !headers.authorization) {
+      headers.authorization = String(req.headers.authorization);
+    }
+
     const response = await fetch(targetUrl, {
       method: req.method,
       headers,
       body: this.hasBody(req.method) ? JSON.stringify(req.body ?? {}) : undefined,
     });
+
+    console.log(`[Gateway API Proxy Response] ${req.method} ${req.originalUrl} status: ${response.status}`);
 
     const contentType = response.headers.get('content-type');
     if (contentType) res.setHeader('content-type', contentType);

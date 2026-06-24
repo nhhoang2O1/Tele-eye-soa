@@ -22,9 +22,9 @@ class _PaymentQRScreenState extends State<PaymentQRScreen> {
   static const Color brandCyan = Color(0xFF0AA2D1);
   final BookingService _bookingService = BookingService();
 
-  static const String bankId = 'TPB';
-  static const String accountNo = '28220051308';
-  static const String accountName = 'NGUYEN HUYNH DUC';
+  static const String bankId = 'ICB';
+  static const String accountNo = '106881975585';
+  static const String accountName = 'NGUYEN CAT TIEN';
 
   bool _isChecking = false;
   Timer? _pollingTimer;
@@ -165,7 +165,7 @@ class _PaymentQRScreenState extends State<PaymentQRScreen> {
                     ),
                     child: Column(
                       children: [
-                        _buildInfoRow('Ngân hàng', 'TPBank'),
+                        _buildInfoRow('Ngân hàng', 'VietinBank'),
                         const SizedBox(height: 12),
                         _buildCopyRow('Số tài khoản', accountNo, 'account'),
                         const SizedBox(height: 12),

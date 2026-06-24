@@ -1,25 +1,54 @@
 import { Injectable } from '@nestjs/common';
-import { ReportingPrismaService, BookingPrismaService } from '../../../../libs/soa-prisma/src';
+import {
+  ReportingPrismaService,
+  BookingPrismaService,
+  ProfilePrismaService,
+  MedicalPrismaService,
+} from '../../../../libs/soa-prisma/src';
 
 @Injectable()
 export class SoaReportingService {
   constructor(
     private readonly prisma: ReportingPrismaService,
     private readonly bookingPrisma: BookingPrismaService,
+    private readonly profilePrisma: ProfilePrismaService,
+    private readonly medicalPrisma: MedicalPrismaService,
   ) {}
 
   async getAdminDashboardStats() {
-    const stats = await this.prisma.adminDashboardStats.findUnique({
-      where: { id: 1 },
+    // 1. Calculate doctors count dynamically
+    const totalDoctors = await this.profilePrisma.doctor.count({
+      where: { is_verified: true },
     });
 
-    // Query completed appointments from booking database
+    // 2. Calculate active drugs count dynamically
+    const totalDrugs = await this.medicalPrisma.drug.count({
+      where: { is_active: true },
+    });
+
+    // 3. Calculate today's appointments count dynamically
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+    const todayEnd = new Date(todayStart);
+    todayEnd.setDate(todayEnd.getDate() + 1);
+
+    const todayAppointments = await this.bookingPrisma.appointment.count({
+      where: {
+        slot: {
+          date_slot: {
+            gte: todayStart,
+            lt: todayEnd,
+          },
+        },
+      },
+    });
+
+    // 4. Query completed appointments from booking database for revenue
     const completedApts = await this.bookingPrisma.appointment.findMany({
       where: { status: 'COMPLETED' },
       include: { slot: true },
     });
 
-    // Calculate total revenue and group by day / month
     let totalRevenue = 0;
     const dailyMap = new Map<string, number>();
     const monthlyMap = new Map<string, number>();
@@ -29,7 +58,6 @@ export class SoaReportingService {
       totalRevenue += price;
 
       if (apt.slot?.date_slot) {
-        // Date formatting: YYYY-MM-DD
         const dateObj = new Date(apt.slot.date_slot);
         const yyyy = dateObj.getFullYear();
         const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
@@ -43,7 +71,6 @@ export class SoaReportingService {
       }
     }
 
-    // Convert maps to sorted arrays
     const dailyRevenue = Array.from(dailyMap.entries())
       .map(([date, amount]) => ({ date, amount }))
       .sort((a, b) => a.date.localeCompare(b.date));
@@ -53,9 +80,9 @@ export class SoaReportingService {
       .sort((a, b) => a.month.localeCompare(b.month));
 
     return {
-      total_doctors: stats?.total_doctors ?? 0,
-      total_drugs: stats?.total_drugs ?? 0,
-      today_appointments: stats?.today_appointments ?? 0,
+      total_doctors: totalDoctors,
+      total_drugs: totalDrugs,
+      today_appointments: todayAppointments,
       total_revenue: totalRevenue,
       revenue_by_day: dailyRevenue,
       revenue_by_month: monthlyRevenue,

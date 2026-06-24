@@ -30,7 +30,7 @@ export default function BookingSchedulePage() {
     doctor: any;
   } | null>(null);
 
-  const [selectedDate, setSelectedDate] = useState(addDays(startOfToday(), 1));
+  const [selectedDate, setSelectedDate] = useState(startOfToday());
   const [duration] = useState(60); // Cố định 60 phút
   const [selectedShiftIdx, setSelectedShiftIdx] = useState<number>(-1);
   const [startMinutes, setStartMinutes] = useState<number>(0);
@@ -38,8 +38,8 @@ export default function BookingSchedulePage() {
   const [locking, setLocking] = useState(false);
   const router = useRouter();
 
-  // Build 14-day range from tomorrow
-  const days = [...Array(14)].map((_, i) => addDays(startOfToday(), i + 1));
+  // Build 14-day range from today
+  const days = [...Array(14)].map((_, i) => addDays(startOfToday(), i));
 
   // FIX: Tính offset để ngày đầu tiên rơi đúng cột trong tuần
   const startDayOfWeek = days[0].getDay(); // 0=CN, 1=T2, ...
@@ -73,9 +73,23 @@ export default function BookingSchedulePage() {
     if (apiData && selectedShiftIdx >= 0 && selectedShiftIdx < apiData.shifts.length) {
       const shift = apiData.shifts[selectedShiftIdx];
       const shiftStart = parseTimeToMinutes(shift.start_time);
-      setStartMinutes(shiftStart);
+      const shiftEnd = parseTimeToMinutes(shift.end_time);
+      const maxStart = Math.max(shiftStart, shiftEnd - duration);
+
+      let initialStart = shiftStart;
+      if (isSameDay(selectedDate, startOfToday())) {
+        const now = new Date();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        if (initialStart < currentMinutes) {
+          initialStart = Math.ceil(currentMinutes / 15) * 15;
+          if (initialStart > maxStart) {
+            initialStart = maxStart;
+          }
+        }
+      }
+      setStartMinutes(initialStart);
     }
-  }, [selectedShiftIdx, duration, apiData]);
+  }, [selectedShiftIdx, duration, apiData, selectedDate]);
 
   const checkOverlap = () => {
     if (!apiData || selectedShiftIdx < 0) return false;
@@ -86,6 +100,13 @@ export default function BookingSchedulePage() {
     const shiftStart = parseTimeToMinutes(shift.start_time);
     const shiftEnd = parseTimeToMinutes(shift.end_time);
     if (startMinutes < shiftStart || endMinutes > shiftEnd) return true;
+
+    // Block booking past time slots on today
+    if (isSameDay(selectedDate, startOfToday())) {
+      const now = new Date();
+      const currentMinutes = now.getHours() * 60 + now.getMinutes();
+      if (startMinutes <= currentMinutes) return true;
+    }
 
     // Check if overlap with occupied slots
     return apiData.occupied.some(occ => {

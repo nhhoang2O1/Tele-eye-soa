@@ -182,66 +182,68 @@ class _AdminDrugScreenState extends State<AdminDrugScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 440),
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(isEdit ? 'Chỉnh sửa thuốc' : 'Thêm thuốc mới',
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-                const SizedBox(height: 22),
-                _dialogField('Tên thuốc *', nameCtrl, hint: 'VD: Cravit 0.5% 5ml'),
-                const SizedBox(height: 14),
-                _dialogField('Hoạt chất', ingredientCtrl, hint: 'VD: Levofloxacin 0.5%'),
-                const SizedBox(height: 14),
-                _dialogField('Đơn vị', unitCtrl, hint: 'VD: Lọ, Viên, Hộp'),
-                const SizedBox(height: 26),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    TextButton(onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B)))),
-                    const SizedBox(width: 12),
-                    ElevatedButton(
-                      onPressed: saving ? null : () async {
-                        if (nameCtrl.text.trim().isEmpty) return;
-                        setS(() => saving = true);
-                        try {
-                          final adminProvider = context.read<AdminProvider>();
-                          if (isEdit) {
-                            await adminProvider.updateDrug(
-                              drug['id'] ?? drug['drug_id'],
-                              {'name': nameCtrl.text.trim(), 'active_ingredient': ingredientCtrl.text.trim(), 'unit': unitCtrl.text.trim()},
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(isEdit ? 'Chỉnh sửa thuốc' : 'Thêm thuốc mới',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                  const SizedBox(height: 22),
+                  _dialogField('Tên thuốc *', nameCtrl, hint: 'VD: Cravit 0.5% 5ml'),
+                  const SizedBox(height: 14),
+                  _dialogField('Hoạt chất', ingredientCtrl, hint: 'VD: Levofloxacin 0.5%'),
+                  const SizedBox(height: 14),
+                  _dialogField('Đơn vị', unitCtrl, hint: 'VD: Lọ, Viên, Hộp'),
+                  const SizedBox(height: 26),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(onPressed: () => Navigator.pop(ctx),
+                          child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B)))),
+                      const SizedBox(width: 12),
+                      ElevatedButton(
+                        onPressed: saving ? null : () async {
+                          if (nameCtrl.text.trim().isEmpty) return;
+                          setS(() => saving = true);
+                          try {
+                            final adminProvider = context.read<AdminProvider>();
+                            if (isEdit) {
+                              await adminProvider.updateDrug(
+                                drug['id'] ?? drug['drug_id'],
+                                {'name': nameCtrl.text.trim(), 'active_ingredient': ingredientCtrl.text.trim(), 'unit': unitCtrl.text.trim()},
+                              );
+                            } else {
+                              await adminProvider.createDrug(
+                                name: nameCtrl.text.trim(),
+                                activeIngredient: ingredientCtrl.text.trim(),
+                                unit: unitCtrl.text.trim(),
+                              );
+                            }
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(isEdit ? 'Cập nhật thành công!' : 'Thêm thuốc thành công!'), backgroundColor: Colors.green),
                             );
-                          } else {
-                            await adminProvider.createDrug(
-                              name: nameCtrl.text.trim(),
-                              activeIngredient: ingredientCtrl.text.trim(),
-                              unit: unitCtrl.text.trim(),
+                          } catch (e) {
+                            setS(() => saving = false);
+                            if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Lỗi: $e'), backgroundColor: Colors.red),
                             );
                           }
-                          if (ctx.mounted) Navigator.pop(ctx);
-                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text(isEdit ? 'Cập nhật thành công!' : 'Thêm thuốc thành công!'), backgroundColor: Colors.green),
-                          );
-                        } catch (e) {
-                          setS(() => saving = false);
-                          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(content: Text('Lỗi: $e'), backgroundColor: Colors.red),
-                          );
-                        }
-                      },
-                      style: ElevatedButton.styleFrom(backgroundColor: brandCyan, foregroundColor: Colors.white, elevation: 0,
-                          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                      child: saving
-                          ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                          : Text(isEdit ? 'Lưu' : 'Thêm thuốc', style: const TextStyle(fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-              ],
+                        },
+                        style: ElevatedButton.styleFrom(backgroundColor: brandCyan, foregroundColor: Colors.white, elevation: 0,
+                            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                        child: saving
+                            ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                            : Text(isEdit ? 'Lưu' : 'Thêm thuốc', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

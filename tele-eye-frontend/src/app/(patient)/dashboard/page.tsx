@@ -54,20 +54,31 @@ export default function PatientDashboard() {
       {/* Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
         {[
-          { icon: <Calendar className="text-sky-500" size={22} />, label: 'Lịch sắp tới', value: upcomingCount, color: 'bg-sky-50' },
-          { icon: <CheckCircle2 className="text-green-500" size={22} />, label: 'Đã hoàn thành', value: completedCount, color: 'bg-green-50' },
-          { icon: <Eye className="text-teal-500" size={22} />, label: 'Hồ sơ bệnh án', value: completedCount, color: 'bg-teal-50' },
-        ].map((stat) => (
-          <div key={stat.label} className="card card-body flex items-center gap-4">
-            <div className={`w-12 h-12 ${stat.color} rounded-xl flex items-center justify-center shrink-0`}>
-              {stat.icon}
-            </div>
-            <div>
-              <p className="text-2xl font-bold text-slate-900">{stat.value}</p>
-              <p className="text-sm text-slate-500">{stat.label}</p>
-            </div>
-          </div>
-        ))}
+          { icon: <Calendar className="text-sky-500" size={22} />, label: 'Lịch sắp tới', value: upcomingCount, color: 'bg-sky-50', href: '/appointments?filter=CONFIRMED' },
+          { icon: <CheckCircle2 className="text-green-500" size={22} />, label: 'Đã hoàn thành', value: completedCount, color: 'bg-green-50', href: '/appointments?filter=COMPLETED' },
+          { icon: <Eye className="text-teal-500" size={22} />, label: 'Hồ sơ bệnh án', value: completedCount, color: 'bg-teal-50', href: '/appointments?filter=COMPLETED' },
+        ].map((stat) => {
+          const CardContent = (
+            <>
+              <div className={`w-12 h-12 ${stat.color} rounded-xl flex items-center justify-center shrink-0`}>
+                {stat.icon}
+              </div>
+              <div>
+                <p className="text-2xl font-bold text-slate-900">{stat.value}</p>
+                <p className="text-sm text-slate-500">{stat.label}</p>
+              </div>
+            </>
+          );
+          return (
+            <Link
+              key={stat.label}
+              href={stat.href}
+              className="card card-body flex items-center gap-4 hover:shadow-md transition-shadow cursor-pointer"
+            >
+              {CardContent}
+            </Link>
+          );
+        })}
       </div>
 
       {/* Quick actions */}

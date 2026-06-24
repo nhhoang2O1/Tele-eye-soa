@@ -31,6 +31,13 @@ export default function AppointmentsPage() {
   };
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const f = params.get('filter');
+      if (f && filters.includes(f)) {
+        setFilter(f);
+      }
+    }
     appointmentApi.getMyAppointments()
       .then(r => setAppointments(r.data))
       .catch(() => {})
@@ -139,7 +146,7 @@ export default function AppointmentsPage() {
 
                     {appt.status === 'COMPLETED' && (
                       <Link
-                        href={`/booking/appointments/${appt.appointment_id}/medical-record`}
+                        href={`/appointments/${appt.appointment_id}/medical-record`}
                         className="btn-secondary text-xs flex items-center gap-1 px-3 py-1.5"
                       >
                         <FileText size={13} /> Xem bệnh án

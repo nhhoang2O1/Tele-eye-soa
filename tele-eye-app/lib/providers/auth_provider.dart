@@ -14,10 +14,12 @@ class AuthProvider extends ChangeNotifier {
   UserModel? _currentUser;
   bool _isLoading = false;
   String? _error;
+  String? _latestOtp;
 
   UserModel? get currentUser => _currentUser;
   bool get isLoading => _isLoading;
   String? get error => _error;
+  String? get latestOtp => _latestOtp;
 
   Future<void> checkAuthStatus() async {
     _isLoading = true;
@@ -59,7 +61,27 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      await _authService.register(email: email, password: password, fullName: fullName);
+      final res = await _authService.register(email: email, password: password, fullName: fullName);
+      _latestOtp = res['otpCode']?.toString();
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    } catch (e) {
+      _error = e.toString();
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+  }
+
+  Future<bool> resendOtp(String email) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      final res = await _authService.resendOtp(email: email);
+      _latestOtp = res['otpCode']?.toString();
       _isLoading = false;
       notifyListeners();
       return true;

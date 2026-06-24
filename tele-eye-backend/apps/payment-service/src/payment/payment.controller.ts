@@ -19,7 +19,15 @@ export class SoaPaymentController {
 
   @Post('webhook/sepay')
   handleSepayWebhook(@Headers('authorization') authorization: string | undefined, @Body() body: any) {
-    validateSepayAuthorization(this.configService, authorization);
+    console.log('[SePay Webhook Controller] Incoming webhook request.');
+    console.log('[SePay Webhook Controller] Authorization Header:', authorization);
+    console.log('[SePay Webhook Controller] Request Body:', JSON.stringify(body, null, 2));
+    try {
+      validateSepayAuthorization(this.configService, authorization);
+    } catch (err) {
+      console.error('[SePay Webhook Controller] Authorization Validation Failed:', (err as Error).message);
+      throw err;
+    }
     return this.paymentService.handleSepayWebhook(body);
   }
 

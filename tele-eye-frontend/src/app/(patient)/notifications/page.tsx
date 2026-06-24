@@ -58,8 +58,12 @@ export default function NotificationsPage() {
     };
 
     if (subject === 'PaymentConfirmed') {
-      details.title = `Thanh toán thành công cho lịch hẹn #${payload?.appointmentId || payload?.appointment_id || ''} với số tiền ${formatCurrency(payload?.amount || 0)}.`;
-      details.icon = Wallet;
+      const dateStr = payload?.dateSlot
+        ? new Date(payload.dateSlot).toLocaleDateString('vi-VN')
+        : '';
+      const timeStr = payload?.startTime || '';
+      details.title = `Đặt lịch khám thành công ${timeStr ? `lúc ${timeStr}` : ''} ${dateStr ? `ngày ${dateStr}` : ''} (Mã lịch hẹn: #${payload?.appointmentId || payload?.appointment_id || ''}).`;
+      details.icon = Calendar;
       details.cls = 'bg-green-100 text-green-600';
     } else if (subject === 'AppointmentCreated') {
       details.title = `Lịch hẹn khám mắt đã được tạo thành công.`;

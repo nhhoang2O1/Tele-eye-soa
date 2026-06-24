@@ -21,13 +21,19 @@ export class SoaPaymentService {
   async handleSepayWebhook(body: any) {
     const appointmentId = this.extractAppointmentId(body);
     const amount = Number(body.transferAmount || body.amount || body.amount_in || 0);
+    console.log(`[SoaPaymentService] Webhook payload parsed: appointmentId=${appointmentId}, amount=${amount}`);
+
     if (!appointmentId) throw new BadRequestException('Missing appointment id in transfer content');
     if (!amount) throw new BadRequestException('Missing transfer amount');
 
+    console.log(`[SoaPaymentService] Querying booking service for appointment #${appointmentId}`);
     const appointment = await this.http.get<any>(
       `${this.bookingUrl()}/api/internal/appointments/${appointmentId}`,
     );
+    console.log(`[SoaPaymentService] Booking service response:`, JSON.stringify(appointment, null, 2));
+
     if (Math.round(Number(appointment.amount)) !== Math.round(amount)) {
+      console.error(`[SoaPaymentService] Amount mismatch! Expected ${appointment.amount}, got ${amount}`);
       throw new BadRequestException('Payment amount does not match appointment price');
     }
 
@@ -64,12 +70,21 @@ export class SoaPaymentService {
       },
     });
 
-    this.bookingClient.emit('payment_confirmed', {
-      appointmentId,
-      transactionId: transaction.transaction_id,
-      amount,
-      paidAt: transaction.created_at,
-    });
+    console.log(`[SoaPaymentService] Calling booking service at ${this.bookingUrl()}/api/internal/appointments/${appointmentId}/payment-confirmed`);
+    try {
+      await this.http.post(
+        `${this.bookingUrl()}/api/internal/appointments/${appointmentId}/payment-confirmed`,
+        {
+          transactionId: transaction.transaction_id,
+          amount,
+          paidAt: transaction.created_at,
+        },
+      );
+      console.log(`[SoaPaymentService] Booking service confirmation SUCCESS for appointment #${appointmentId}`);
+    } catch (err) {
+      console.error(`[SoaPaymentService] Booking service confirmation FAILED:`, (err as Error).message);
+      throw err;
+    }
 
     this.emitReportingEvent('PaymentConfirmed', {
       appointmentId,
@@ -120,7 +135,7 @@ export class SoaPaymentService {
     const content = String(
       body.content || body.description || body.transaction_content || '',
     );
-    const match = content.match(/TELEEYE\s+(\d+)/i);
+    const match = content.match(/TELEEYE\s*(\d+)/i);
     return match ? Number(match[1]) : Number(body.appointmentId || 0);
   }
 

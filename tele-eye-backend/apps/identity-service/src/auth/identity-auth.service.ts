@@ -64,12 +64,13 @@ export class IdentityAuthService {
       },
     );
 
-    await this.createAndSendOtp(email, fullName);
+    const otpCode = await this.createAndSendOtp(email, fullName);
 
     return {
       message: 'Dang ky thanh cong. Vui long kiem tra email de lay ma OTP.',
       email,
       nextStep: 'VERIFY_EMAIL',
+      otpCode,
     };
   }
 
@@ -186,11 +187,12 @@ export class IdentityAuthService {
       return { message: 'Email da duoc xac thuc. Vui long dang nhap', nextStep: 'LOGIN' };
     }
 
-    await this.createAndSendOtp(email, dto.fullName || dto.full_name || email);
+    const otpCode = await this.createAndSendOtp(email, dto.fullName || dto.full_name || email);
     return {
       message: 'Da gui lai ma OTP. Vui long kiem tra email.',
       email,
       nextStep: 'VERIFY_EMAIL',
+      otpCode,
     };
   }
 
@@ -255,7 +257,7 @@ export class IdentityAuthService {
     }
   }
 
-  private async createAndSendOtp(email: string, fullName: string) {
+  private async createAndSendOtp(email: string, fullName: string): Promise<string> {
     const token = this.generateOtp();
     const expiresAt = new Date(Date.now() + this.otpTtlMinutes * 60 * 1000);
 
@@ -276,6 +278,7 @@ export class IdentityAuthService {
         `[OTP Warning] Không thể gửi email OTP đến ${email}: ${this.mailErrorMessage(error)}. Mã OTP để xác thực là: ${token}`,
       );
     }
+    return token;
   }
 
   private async sendOtpEmail(email: string, fullName: string, token: string) {

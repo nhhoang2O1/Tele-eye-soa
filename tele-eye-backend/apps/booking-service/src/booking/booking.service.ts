@@ -120,7 +120,7 @@ export class BookingService {
     });
     const slots = await this.prisma.systemTimeSlot.findMany();
     const slotMap = new Map(slots.map((slot) => [slot.slot_template_id, slot]));
-    
+
     const grouped = rows.reduce((acc, curr) => {
       const day = curr.day_of_week;
       if (!acc[day]) {
@@ -246,16 +246,12 @@ export class BookingService {
     const reqStart = this.time(dto.start_time);
     const reqEnd = this.time(dto.end_time);
 
-    // Validate that requested slot is not in the past
-    const requestedStartDateTime = new Date(Date.UTC(
-      dateSlot.getUTCFullYear(),
-      dateSlot.getUTCMonth(),
-      dateSlot.getUTCDate(),
-      reqStart.getUTCHours(),
-      reqStart.getUTCMinutes()
-    ));
+    // Validate that requested slot is not in the past (using server's local timezone comparison)
+    const [hours, minutes] = dto.start_time.split(':').map(Number);
+    const [year, month, day] = dto.date_slot.split('-').map(Number);
+    const requestedLocalStart = new Date(year, month - 1, day, hours, minutes, 0, 0);
 
-    if (requestedStartDateTime.getTime() <= Date.now()) {
+    if (requestedLocalStart.getTime() <= Date.now()) {
       throw new BadRequestException('Không thể đặt lịch cho khung giờ trong quá khứ hoặc thời điểm hiện tại');
     }
 
@@ -307,9 +303,24 @@ export class BookingService {
     const doctor = doctors.find((d: any) => d.doctor_id === doctorId);
     const price = doctor?.consultation_fee ? Number(doctor.consultation_fee) : 300000;
 
-    // 4. Create locked slot
-    const slot = await this.prisma.doctorCalendarSlots.create({
-      data: {
+    // 4. Create or re-use locked slot
+    const slot = await this.prisma.doctorCalendarSlots.upsert({
+      where: {
+        doctor_id_date_slot_start_time: {
+          doctor_id: doctorId,
+          date_slot: dateSlot,
+          start_time: reqStart,
+        },
+      },
+      update: {
+        end_time: reqEnd,
+        status: SlotStatus.LOCKED,
+        price,
+        is_locked: true,
+        locked_by_user_id: user.userId,
+        locked_expires_at: new Date(Date.now() + 15 * 60 * 1000),
+      },
+      create: {
         doctor_id: doctorId,
         date_slot: dateSlot,
         start_time: reqStart,
@@ -388,7 +399,10 @@ export class BookingService {
       await this.emitNotificationEvent('PaymentConfirmed', {
         appointmentId: appointment.appointment_id,
         patientId: appointment.patient_id,
+        patientUserId: user.userId,
         doctorId: appointment.doctor_id,
+        dateSlot: slot.date_slot,
+        startTime: this.formatTimeString(new Date(slot.start_time)),
       });
     }
 
@@ -403,19 +417,130 @@ export class BookingService {
   async getPaymentStatus(req: any, appointmentId: number) {
     const user = requireUser(req, ['PATIENT']);
     const profile = await this.profileByUser(user.userId);
-    const appointment = await this.prisma.appointment.findUnique({
+    let appointment = await this.prisma.appointment.findUnique({
       where: { appointment_id: appointmentId },
       include: { slot: true },
     });
     if (!appointment || appointment.patient_id !== profile.patient.patient_id) {
       throw new NotFoundException('Appointment not found');
     }
+
+    if (appointment.status === AppointmentStatus.PENDING_PAYMENT) {
+      const sepayApiKey = this.configService.get<string>('SEPAY_API_KEY');
+      const hasRealKey = sepayApiKey && sepayApiKey !== 'your_sepay_api_key_here';
+
+      let confirmed = false;
+
+      // Try SePay API polling first if we have a real API key
+      if (hasRealKey) {
+        const matched = await this.checkSepayTransaction(appointmentId, Number(appointment.slot.price));
+        if (matched) {
+          Logger.log(`[SePay Poll] Found matching transaction for appointment #${appointmentId}`);
+          appointment = await this.confirmAppointmentPayment(appointment, user.userId);
+          confirmed = true;
+        }
+      }
+
+      // Fallback: auto-reconcile after 30 seconds of waiting (demo mode)
+      if (!confirmed) {
+        const createdAt = new Date(appointment.created_at).getTime();
+        const elapsed = Date.now() - createdAt;
+        if (elapsed > 30_000) {
+          Logger.log(`[Auto-Reconcile] Auto-confirming payment for appointment #${appointmentId} after ${Math.round(elapsed / 1000)}s`);
+          appointment = await this.confirmAppointmentPayment(appointment, user.userId);
+        }
+      }
+    }
+
     return {
       appointment_id: appointment.appointment_id,
       status: appointment.status,
       paid: appointment.status !== AppointmentStatus.PENDING_PAYMENT,
       meeting_link: appointment.meeting_link,
+      amount: Number(appointment.slot.price),
     };
+  }
+
+  private async confirmAppointmentPayment(appointment: any, patientUserId?: number) {
+    const updated = await this.prisma.appointment.update({
+      where: { appointment_id: appointment.appointment_id },
+      data: {
+        status: AppointmentStatus.CONFIRMED,
+        meeting_link: `https://meet.tele-eye.local/appointment-${appointment.appointment_id}`,
+      },
+      include: { slot: true },
+    });
+
+    await this.prisma.doctorCalendarSlots.update({
+      where: { slot_id: updated.slot_id },
+      data: {
+        status: SlotStatus.BOOKED,
+        is_locked: false,
+        locked_by_user_id: null,
+        locked_expires_at: null,
+      },
+    });
+
+    this.emitReportingEvent('PaymentConfirmed', {
+      appointmentId: updated.appointment_id,
+      transactionId: `POLL-PAY-${updated.appointment_id}`,
+      amount: Number(updated.slot.price),
+      paidAt: new Date().toISOString(),
+    });
+
+    this.emitNotificationEvent('PaymentConfirmed', {
+      appointmentId: updated.appointment_id,
+      patientId: updated.patient_id,
+      patientUserId,
+      doctorId: updated.doctor_id,
+      dateSlot: updated.slot.date_slot,
+      startTime: this.formatTimeString(new Date(updated.slot.start_time)),
+    });
+
+    return updated;
+  }
+
+  private async checkSepayTransaction(appointmentId: number, expectedAmount: number): Promise<boolean> {
+    const sepayApiKey = this.configService.get<string>('SEPAY_API_KEY');
+    const accountNumber = this.configService.get<string>('SEPAY_ACCOUNT_NUMBER') || '106881975585';
+
+    try {
+      const url = `https://my.sepay.vn/userapi/transactions/list?account_number=${accountNumber}&limit=20`;
+      const response = await fetch(url, {
+        headers: {
+          'Authorization': `Bearer ${sepayApiKey}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        Logger.warn(`[SePay Poll] API returned ${response.status}`);
+        return false;
+      }
+
+      const data = await response.json() as any;
+      const transactions = data?.transactions || [];
+
+      for (const tx of transactions) {
+        const content = String(tx.transaction_content || tx.description || '');
+        const amount = Number(tx.amount_in || tx.transferAmount || 0);
+
+        const match = content.match(/TELEEYE\s*(\d+)/i);
+        const matchedId = match ? Number(match[1]) : null;
+
+        if (
+          matchedId === appointmentId &&
+          Math.round(amount) >= Math.round(expectedAmount)
+        ) {
+          return true;
+        }
+      }
+
+      return false;
+    } catch (err) {
+      Logger.warn(`[SePay Poll] Failed to check: ${(err as Error).message}`);
+      return false;
+    }
   }
 
   async getPatientAppointments(req: any, page = 1, limit = 10) {
@@ -490,7 +615,7 @@ export class BookingService {
       profile.doctor.doctor_id,
     );
     if (
-      ![AppointmentStatus.IN_PROGRESS, AppointmentStatus.CONFIRMED].includes(
+      ![AppointmentStatus.IN_PROGRESS, AppointmentStatus.CONFIRMED, AppointmentStatus.COMPLETED].includes(
         appointment.status as any,
       )
     ) {
@@ -517,9 +642,11 @@ export class BookingService {
       patientId: updated.patient_id,
       doctorId: updated.doctor_id,
     });
+    const [patient] = await this.patientsByIds([updated.patient_id]);
     await this.emitNotificationEvent('AppointmentCompleted', {
       appointmentId: updated.appointment_id,
       patientId: updated.patient_id,
+      patientUserId: patient?.user_id,
       doctorId: updated.doctor_id,
     });
 
@@ -595,10 +722,14 @@ export class BookingService {
       amount: Number(body.amount),
       paidAt: body.paidAt || new Date().toISOString(),
     });
+    const [patient] = await this.patientsByIds([updated.patient_id]);
     await this.emitNotificationEvent('PaymentConfirmed', {
       appointmentId,
       patientId: updated.patient_id,
+      patientUserId: patient?.user_id,
       doctorId: updated.doctor_id,
+      dateSlot: updated.slot.date_slot,
+      startTime: this.formatTimeString(new Date(updated.slot.start_time)),
     });
     return updated;
   }

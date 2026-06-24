@@ -11,6 +11,10 @@ abstract class IAuthService {
     required String token,
   });
 
+  Future<Map<String, dynamic>> resendOtp({
+    required String email,
+  });
+
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,

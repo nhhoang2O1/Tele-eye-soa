@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { ArrowLeft, TrendingUp, Calendar, ChevronLeft } from 'lucide-react';
+import { ArrowLeft, TrendingUp, Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Link from 'next/link';
 import { adminApi } from '@/lib/api';
@@ -52,6 +52,7 @@ export default function AdminStatsPage() {
   });
   const [loading, setLoading] = useState(true);
   const [chartMode, setChartMode] = useState<'day' | 'month'>('day');
+  const [activeBar, setActiveBar] = useState<string | null>(null);
   const router = useRouter();
 
   const load = () => {
@@ -86,7 +87,7 @@ export default function AdminStatsPage() {
         <button onClick={() => router.back()} className="hover:text-sky-500 flex items-center gap-1">
           <ChevronLeft size={14} /> Dashboard
         </button>
-        <ChevronRightIcon size={14} />
+        <ChevronRight size={14} />
         <span className="text-sky-500 font-medium">Thống kê doanh thu</span>
       </div>
 
@@ -106,7 +107,10 @@ export default function AdminStatsPage() {
           </div>
           <div className="flex bg-slate-100 p-1 rounded-xl shrink-0">
             <button
-              onClick={() => setChartMode('day')}
+              onClick={() => {
+                setChartMode('day');
+                setActiveBar(null);
+              }}
               className={cn(
                 'px-4 py-1.5 rounded-lg text-xs font-semibold transition-all',
                 chartMode === 'day' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'
@@ -115,7 +119,10 @@ export default function AdminStatsPage() {
               Theo ngày
             </button>
             <button
-              onClick={() => setChartMode('month')}
+              onClick={() => {
+                setChartMode('month');
+                setActiveBar(null);
+              }}
               className={cn(
                 'px-4 py-1.5 rounded-lg text-xs font-semibold transition-all',
                 chartMode === 'month' ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'
@@ -151,9 +158,19 @@ export default function AdminStatsPage() {
                 {chartData.map((item, idx) => {
                   const label = chartMode === 'day' ? (item as RevenueDay).date : (item as RevenueMonth).month;
                   const pct = maxAmount > 0 ? (item.amount / maxAmount) * 100 : 0;
+                  const isBarActive = activeBar === label;
                   return (
-                    <div key={label + idx} className="group relative flex flex-col items-center flex-1 max-w-[60px] h-full justify-end">
-                      <div className="absolute bottom-full mb-2 bg-slate-800 text-white text-[10px] py-1.5 px-2.5 rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity whitespace-nowrap shadow-md z-20">
+                    <div
+                      key={label + idx}
+                      onClick={() => setActiveBar(isBarActive ? null : label)}
+                      className="group relative flex flex-col items-center flex-1 max-w-[60px] h-full justify-end cursor-pointer"
+                    >
+                      <div
+                        className={cn(
+                          'absolute bottom-full mb-2 bg-slate-800 text-white text-[10px] py-1.5 px-2.5 rounded-lg transition-opacity whitespace-nowrap shadow-md z-20',
+                          isBarActive ? 'opacity-100' : 'opacity-0 pointer-events-none group-hover:opacity-100'
+                        )}
+                      >
                         <p className="font-semibold">{formatRevenue(item.amount)}</p>
                         <p className="text-slate-400 text-[8px] mt-0.5">{label}</p>
                         <div className="absolute top-full left-1/2 -translate-x-1/2 -mt-1 border-4 border-transparent border-t-slate-800" />
@@ -161,7 +178,12 @@ export default function AdminStatsPage() {
 
                       <div
                         style={{ height: `${Math.max(pct, 2)}%` }}
-                        className="w-8/12 bg-gradient-to-t from-sky-500 to-sky-400 group-hover:from-sky-600 group-hover:to-sky-500 rounded-t-md transition-all duration-300 relative shadow-sm"
+                        className={cn(
+                          'w-8/12 bg-gradient-to-t rounded-t-md transition-all duration-300 relative shadow-sm',
+                          isBarActive
+                            ? 'from-sky-600 to-sky-500 scale-x-110 shadow-sky-200'
+                            : 'from-sky-500 to-sky-400 group-hover:from-sky-600 group-hover:to-sky-500'
+                        )}
                       />
 
                       <span className="text-[10px] text-slate-400 font-semibold mt-2 select-none">

@@ -34,6 +34,16 @@ class AuthService implements IAuthService {
   }
 
   @override
+  Future<Map<String, dynamic>> resendOtp({
+    required String email,
+  }) async {
+    final response = await _api.post(ApiConfig.resendOtp, body: {
+      'email': email,
+    });
+    return Map<String, dynamic>.from(response);
+  }
+
+  @override
   Future<Map<String, dynamic>> login({
     required String email,
     required String password,

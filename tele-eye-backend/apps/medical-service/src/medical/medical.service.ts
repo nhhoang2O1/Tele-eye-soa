@@ -91,23 +91,34 @@ export class SoaMedicalService {
       });
     }
 
-    if (Array.isArray(dto.drug_prescription) && dto.drug_prescription.length) {
-      await this.prisma.drugPrescription.deleteMany({
+    if (dto.hasOwnProperty('drug_prescription') || dto.drug_prescription !== undefined) {
+      const existingRx = await this.prisma.drugPrescription.findUnique({
         where: { record_id: record.record_id },
       });
-      const rx = await this.prisma.drugPrescription.create({
-        data: { record_id: record.record_id },
-      });
-      for (const item of dto.drug_prescription) {
-        await this.prisma.prescriptionItem.create({
-          data: {
-            drug_rx_id: rx.drug_rx_id,
-            drug_id: Number(item.drug_id),
-            quantity: Number(item.quantity || 1),
-            dosage: item.dosage,
-            note: item.note,
-          },
+      if (existingRx) {
+        await this.prisma.prescriptionItem.deleteMany({
+          where: { drug_rx_id: existingRx.drug_rx_id },
         });
+        await this.prisma.drugPrescription.delete({
+          where: { drug_rx_id: existingRx.drug_rx_id },
+        });
+      }
+
+      if (Array.isArray(dto.drug_prescription) && dto.drug_prescription.length > 0) {
+        const rx = await this.prisma.drugPrescription.create({
+          data: { record_id: record.record_id },
+        });
+        for (const item of dto.drug_prescription) {
+          await this.prisma.prescriptionItem.create({
+            data: {
+              drug_rx_id: rx.drug_rx_id,
+              drug_id: Number(item.drug_id),
+              quantity: Number(item.quantity || 1),
+              dosage: item.dosage,
+              note: item.note,
+            },
+          });
+        }
       }
     }
 
@@ -138,14 +149,27 @@ export class SoaMedicalService {
 
   private glassesPayload(input: any) {
     return {
-      od_sphere: input.od_sphere,
-      od_cylinder: input.od_cylinder,
-      od_axis: input.od_axis,
-      os_sphere: input.os_sphere,
-      os_cylinder: input.os_cylinder,
-      os_axis: input.os_axis,
-      pd: input.pd ?? input.od_pd ?? input.os_pd,
+      od_sphere: parseFloatOrNull(input.od_sphere),
+      od_cylinder: parseFloatOrNull(input.od_cylinder),
+      od_axis: parseIntOrNull(input.od_axis),
+      os_sphere: parseFloatOrNull(input.os_sphere),
+      os_cylinder: parseFloatOrNull(input.os_cylinder),
+      os_axis: parseIntOrNull(input.os_axis),
+      pd: parseFloatOrNull(input.pd ?? input.od_pd ?? input.os_pd),
       note: input.note ?? input.notes,
     };
   }
 }
+
+const parseFloatOrNull = (val: any): number | null => {
+  if (val === undefined || val === null || val === '') return null;
+  const parsed = parseFloat(val);
+  return isNaN(parsed) ? null : parsed;
+};
+
+const parseIntOrNull = (val: any): number | null => {
+  if (val === undefined || val === null || val === '') return null;
+  const parsed = parseInt(val, 10);
+  return isNaN(parsed) ? null : parsed;
+};
+

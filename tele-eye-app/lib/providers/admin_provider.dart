@@ -74,11 +74,13 @@ class AdminProvider extends ChangeNotifier {
       consultationFee: consultationFee,
     );
     await loadDoctors();
+    await loadStats();
   }
 
   Future<void> updateDoctor(int doctorId, Map<String, dynamic> dto) async {
     await _adminService.updateDoctor(doctorId, dto);
     await loadDoctors();
+    await loadStats();
   }
 
   // ==================== ACTIONS - DRUGS ====================
@@ -104,16 +106,19 @@ class AdminProvider extends ChangeNotifier {
   }) async {
     await _adminService.createDrug(name: name, activeIngredient: activeIngredient, unit: unit);
     await loadDrugs();
+    await loadStats();
   }
 
   Future<void> updateDrug(int drugId, Map<String, dynamic> dto) async {
     await _adminService.updateDrug(drugId, dto);
     await loadDrugs();
+    await loadStats();
   }
 
   Future<void> deleteDrug(int drugId) async {
     await _adminService.deleteDrug(drugId);
     await loadDrugs();
+    await loadStats();
   }
 
   // Wait, let's look at the original code's deleteDrug:

@@ -10,7 +10,7 @@ export class SoaNotificationService {
     const payload = dto.payload || {};
     await this.prisma.notificationLog.create({
       data: {
-        user_id: payload.patientId || payload.userId || null,
+        user_id: payload.patientUserId || payload.patientId || payload.userId || null,
         channel: 'IN_APP',
         subject: eventName,
         payload,

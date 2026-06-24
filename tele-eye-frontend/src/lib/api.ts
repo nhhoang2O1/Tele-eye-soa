@@ -102,7 +102,7 @@ export const appointmentApi = {
   getPaymentStatus: (id: number) =>
     api.get(`/booking/appointments/${id}/payment-status`),
   getMyAppointments: () => api.get('/booking/appointments/patient/my'),
-  getTodayForDoctor: () => api.get('/booking/appointments/doctor/today'),
+  getTodayForDoctor: (date?: string) => api.get('/booking/appointments/doctor/today', { params: date ? { date } : {} }),
   startAppointment: (id: number) => api.patch(`/booking/appointments/${id}/start`),
   completeAppointment: (id: number, data: object) =>
     api.patch(`/booking/appointments/${id}/complete`, data),

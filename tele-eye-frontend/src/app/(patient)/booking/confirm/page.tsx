@@ -19,10 +19,11 @@ import { appointmentApi } from '@/lib/api';
 import { formatCurrency } from '@/lib/utils';
 import type { CalendarSlot } from '@/types';
 
-const BANK_ID = process.env.NEXT_PUBLIC_SEPAY_BANK_ID || 'TPB';
-const ACCOUNT_NO = process.env.NEXT_PUBLIC_SEPAY_ACCOUNT_NO || '28220051308';
+const BANK_ID = process.env.NEXT_PUBLIC_SEPAY_BANK_ID || 'ICB';
+const ACCOUNT_NO = process.env.NEXT_PUBLIC_SEPAY_ACCOUNT_NO || '106881975585';
 const ACCOUNT_NAME =
-  process.env.NEXT_PUBLIC_SEPAY_ACCOUNT_NAME || 'NGUYEN HUYNH DUC';
+  process.env.NEXT_PUBLIC_SEPAY_ACCOUNT_NAME || 'NGUYEN CAT TIEN';
+const BANK_NAME = BANK_ID === 'ICB' ? 'VietinBank' : BANK_ID === 'TPB' ? 'TPBank' : BANK_ID;
 const SLOT_STORAGE_KEY = 'booking_slot';
 const DOCTOR_STORAGE_KEY = 'booking_doctor_id';
 const APPOINTMENT_STORAGE_KEY = 'booking_appointment_id';
@@ -288,7 +289,7 @@ export default function BookingConfirmPage() {
             <div className="bg-slate-50 rounded-xl p-4 text-sm space-y-2.5 text-left">
               <div className="flex justify-between items-center">
                 <span className="text-slate-500">Ngân hàng</span>
-                <span className="font-semibold text-slate-800">TPBank</span>
+                <span className="font-semibold text-slate-800">{BANK_NAME}</span>
               </div>
               <div className="flex justify-between items-center">
                 <span className="text-slate-500">Số tài khoản</span>
@@ -423,9 +424,8 @@ export default function BookingConfirmPage() {
               <textarea
                 rows={4}
                 placeholder="Ví dụ: Mắt phải bị đỏ và ngứa sau khi đi bơi, nhìn mờ buổi sáng..."
-                className={`input resize-none ${
-                  errors.description ? 'input-error' : ''
-                }`}
+                className={`input resize-none ${errors.description ? 'input-error' : ''
+                  }`}
                 {...register('description', {
                   required: 'Vui lòng mô tả triệu chứng',
                 })}
@@ -471,7 +471,7 @@ export default function BookingConfirmPage() {
                 <input
                   type="radio"
                   checked={paymentMethod === 'ONLINE'}
-                  onChange={() => {}}
+                  onChange={() => { }}
                   className="accent-sky-500 cursor-pointer"
                 />
                 <div>
@@ -489,7 +489,7 @@ export default function BookingConfirmPage() {
                 <input
                   type="radio"
                   checked={paymentMethod === 'DIRECT'}
-                  onChange={() => {}}
+                  onChange={() => { }}
                   className="accent-sky-500 cursor-pointer"
                 />
                 <div>
@@ -511,8 +511,8 @@ export default function BookingConfirmPage() {
                   label: 'Ngày khám',
                   value: currentSlot.date_slot
                     ? new Date(currentSlot.date_slot).toLocaleDateString(
-                        'vi-VN',
-                      )
+                      'vi-VN',
+                    )
                     : '—',
                 },
                 {

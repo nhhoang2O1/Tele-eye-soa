@@ -19,6 +19,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
   final currencyFormatter = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
   String _chartMode = 'day'; // 'day' or 'month'
   Timer? _timer;
+  int? _selectedChartIdx;
 
   @override
   void initState() {
@@ -141,12 +142,14 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Biểu đồ cột', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-                        Text('Các ca khám đã hoàn thành', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
-                      ],
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Biểu đồ cột', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                          Text('Các ca khám đã hoàn thành', style: TextStyle(fontSize: 11, color: Color(0xFF64748B))),
+                        ],
+                      ),
                     ),
                     Container(
                       padding: const EdgeInsets.all(3),
@@ -197,38 +200,62 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
                             final double amt = (item['amount'] ?? 0).toDouble();
                             final double pct = maxAmount > 0 ? (amt / maxAmount) : 0.0;
                             final displayLabel = _formatChartLabel(label, _chartMode);
-
-                            return Container(
-                              margin: const EdgeInsets.symmetric(horizontal: 10),
-                              width: 44,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.end,
-                                children: [
-                                  Text(
-                                    amt >= 1000000
-                                        ? '${(amt / 1000000).toStringAsFixed(1)}M'
-                                        : amt >= 1000 ? '${(amt / 1000).toStringAsFixed(0)}K' : '${amt.toInt()}',
-                                    style: const TextStyle(fontSize: 9, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Container(
-                                    height: (120.0 * pct).clamp(6.0, 120.0).toDouble(),
-                                    decoration: BoxDecoration(
-                                      gradient: const LinearGradient(
-                                        colors: [Color(0xFF0AA2D1), Color(0xFF38BDF8)],
-                                        begin: Alignment.bottomCenter,
-                                        end: Alignment.topCenter,
+                            final isSelected = _selectedChartIdx == idx;
+                            return GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  _selectedChartIdx = isSelected ? null : idx;
+                                });
+                              },
+                              child: Container(
+                                margin: const EdgeInsets.symmetric(horizontal: 10),
+                                width: 44,
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.end,
+                                  children: [
+                                    Text(
+                                      amt >= 1000000
+                                          ? '${(amt / 1000000).toStringAsFixed(1)}M'
+                                          : amt >= 1000 ? '${(amt / 1000).toStringAsFixed(0)}K' : '${amt.toInt()}',
+                                      style: TextStyle(
+                                        fontSize: 9,
+                                        color: isSelected ? brandCyan : const Color(0xFF64748B),
+                                        fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
                                       ),
-                                      borderRadius: BorderRadius.circular(6),
                                     ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Text(
-                                    displayLabel,
-                                    style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8), fontWeight: FontWeight.bold),
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
+                                    const SizedBox(height: 6),
+                                    Container(
+                                      height: (120.0 * pct).clamp(6.0, 120.0).toDouble(),
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          colors: isSelected
+                                              ? [const Color(0xFF0284C7), const Color(0xFF38BDF8)]
+                                              : [const Color(0xFF0AA2D1), const Color(0xFF38BDF8)],
+                                          begin: Alignment.bottomCenter,
+                                          end: Alignment.topCenter,
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                        boxShadow: isSelected ? [
+                                          BoxShadow(
+                                            color: brandCyan.withOpacity(0.4),
+                                            blurRadius: 6,
+                                            spreadRadius: 1,
+                                          )
+                                        ] : null,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      displayLabel,
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: isSelected ? brandCyan : const Color(0xFF94A3B8),
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
                               ),
                             );
                           }),
@@ -236,6 +263,47 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
                       ),
                     ),
                   ),
+                  if (_selectedChartIdx != null && _selectedChartIdx! < chartData.length) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF0F9FF),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: const Color(0xFFBAE6FD)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.info_outline, color: Color(0xFF0284C7), size: 20),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: RichText(
+                              text: TextSpan(
+                                style: const TextStyle(fontSize: 13, color: Color(0xFF0369A1)),
+                                children: [
+                                  TextSpan(text: 'Doanh thu ${_chartMode == 'day' ? 'ngày' : 'tháng'} '),
+                                  TextSpan(
+                                    text: _formatChartLabel(
+                                      _chartMode == 'day'
+                                          ? (chartData[_selectedChartIdx!]['date'] ?? '')
+                                          : (chartData[_selectedChartIdx!]['month'] ?? ''),
+                                      _chartMode,
+                                    ),
+                                    style: const TextStyle(fontWeight: FontWeight.bold),
+                                  ),
+                                  const TextSpan(text: ' là: '),
+                                  TextSpan(
+                                    text: currencyFormatter.format(chartData[_selectedChartIdx!]['amount'] ?? 0),
+                                    style: const TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF0369A1)),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   const Divider(color: Color(0xFFF1F5F9)),
                   const SizedBox(height: 12),
@@ -290,6 +358,7 @@ class _AdminStatsScreenState extends State<AdminStatsScreen> {
       onTap: () {
         setState(() {
           _chartMode = mode;
+          _selectedChartIdx = null; // Clear selection on tab change
         });
       },
       child: Container(

@@ -216,13 +216,38 @@ class _VerifyOtpScreenState extends State<VerifyOtpScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       const Text('Không nhận được mã? ', style: TextStyle(color: Color(0xFF64748B), fontSize: 14)),
-                      GestureDetector(
-                        onTap: () {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Đã gửi lại mã OTP!'), backgroundColor: Colors.green),
-                          );
-                        },
-                        child: const Text('Gửi lại', style: TextStyle(color: brandCyan, fontSize: 14, fontWeight: FontWeight.bold)),
+                      Consumer<AuthProvider>(
+                        builder: (context, auth, _) => GestureDetector(
+                          onTap: auth.isLoading
+                              ? null
+                              : () async {
+                                  final success = await auth.resendOtp(widget.email);
+                                  if (!context.mounted) return;
+                                  if (success) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                        content: Text('Đã gửi lại mã OTP!'),
+                                        backgroundColor: Colors.green,
+                                      ),
+                                    );
+                                  } else {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                        content: Text(auth.error ?? 'Gửi lại mã OTP thất bại'),
+                                        backgroundColor: Colors.red,
+                                      ),
+                                    );
+                                  }
+                                },
+                          child: Text(
+                            'Gửi lại',
+                            style: TextStyle(
+                              color: auth.isLoading ? Colors.grey : brandCyan,
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
                       ),
                     ],
                   ),

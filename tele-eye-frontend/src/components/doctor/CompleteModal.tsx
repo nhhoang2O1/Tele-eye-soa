@@ -101,27 +101,40 @@ export default function CompleteModal({ appointment, onClose, onDone }: Props) {
               {items.length === 0 ? (
                 <p className="text-slate-400 text-sm text-center py-4 bg-slate-50 rounded-xl">Chưa có đơn thuốc</p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {items.map((item, i) => (
-                    <div key={i} className="grid grid-cols-12 gap-2 items-center p-3 bg-slate-50 rounded-xl">
-                      <div className="col-span-4">
-                        <select className="input text-xs" value={item.drug_id} onChange={e => updateItem(i, 'drug_id', +e.target.value)}>
-                          <option value={0}>-- Chọn thuốc --</option>
-                          {drugs.map(d => <option key={d.drug_id} value={d.drug_id}>{d.name}</option>)}
-                        </select>
+                    <div key={i} className="p-4 bg-slate-50 border border-slate-150 rounded-2xl space-y-3 shadow-sm">
+                      {/* Row 1: Tên thuốc, SL, Nút xóa */}
+                      <div className="grid grid-cols-12 gap-3 items-center">
+                        <div className="col-span-8">
+                          <label className="text-[10px] font-bold text-slate-500 block mb-1">TÊN THUỐC</label>
+                          <select className="input text-xs bg-white" value={item.drug_id} onChange={e => updateItem(i, 'drug_id', +e.target.value)}>
+                            <option value={0}>-- Chọn thuốc --</option>
+                            {drugs.map(d => <option key={d.drug_id} value={d.drug_id}>{d.name}</option>)}
+                          </select>
+                        </div>
+                        <div className="col-span-3">
+                          <label className="text-[10px] font-bold text-slate-500 block mb-1">SỐ LƯỢNG</label>
+                          <input type="number" min={1} className="input text-xs bg-white text-center" placeholder="SL" value={item.quantity} onChange={e => updateItem(i, 'quantity', +e.target.value)} />
+                        </div>
+                        <div className="col-span-1 flex justify-center pt-4">
+                          <button type="button" onClick={() => removeItem(i)} className="text-red-400 hover:text-red-600 p-2 hover:bg-red-50 rounded-lg transition-colors">
+                            <Trash2 size={16} />
+                          </button>
+                        </div>
                       </div>
-                      <div className="col-span-2">
-                        <input type="number" min={1} className="input text-xs" placeholder="SL" value={item.quantity} onChange={e => updateItem(i, 'quantity', +e.target.value)} />
+
+                      {/* Row 2: Liều dùng, Ghi chú */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-1">LIỀU DÙNG</label>
+                          <input className="input text-xs bg-white" placeholder="Ví dụ: Ngày nhỏ 3 lần" value={item.dosage} onChange={e => updateItem(i, 'dosage', e.target.value)} />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-bold text-slate-500 block mb-1">GHI CHÚ HƯỚNG DẪN</label>
+                          <input className="input text-xs bg-white" placeholder="Ví dụ: Nhỏ sau ăn" value={item.note} onChange={e => updateItem(i, 'note', e.target.value)} />
+                        </div>
                       </div>
-                      <div className="col-span-3">
-                        <input className="input text-xs" placeholder="Liều dùng" value={item.dosage} onChange={e => updateItem(i, 'dosage', e.target.value)} />
-                      </div>
-                      <div className="col-span-2">
-                        <input className="input text-xs" placeholder="Ghi chú" value={item.note} onChange={e => updateItem(i, 'note', e.target.value)} />
-                      </div>
-                      <button type="button" onClick={() => removeItem(i)} className="col-span-1 text-red-400 hover:text-red-600 p-1">
-                        <Trash2 size={14} />
-                      </button>
                     </div>
                   ))}
                 </div>
