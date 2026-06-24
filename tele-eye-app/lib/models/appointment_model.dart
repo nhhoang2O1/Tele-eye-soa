@@ -7,6 +7,7 @@ class AppointmentModel {
   final String time;
   final int fee;
   final String status; // 'CONFIRMED', 'COMPLETED', 'CANCELLED'
+  final String? doctorAvatarUrl;
 
   AppointmentModel({
     required this.id,
@@ -16,10 +17,14 @@ class AppointmentModel {
     required this.time,
     required this.fee,
     required this.status,
+    this.doctorAvatarUrl,
   });
 
   factory AppointmentModel.fromJson(Map<String, dynamic> json) {
     final rawFee = json['fee'] ?? 0;
+    final String rawStatus = json['status']?.toString() ?? 'PENDING_PAYMENT';
+    final String normalizedStatus = rawStatus == 'PENDING' ? 'PENDING_PAYMENT' : rawStatus;
+
     return AppointmentModel(
       id: json['id'] is int ? json['id'] : int.tryParse(json['id'].toString()) ?? 0,
       doctorName: json['doctor_name']?.toString() ?? '',
@@ -27,7 +32,8 @@ class AppointmentModel {
       date: json['date']?.toString() ?? '',
       time: json['time']?.toString() ?? '',
       fee: rawFee is int ? rawFee : int.tryParse(rawFee.toString()) ?? 0,
-      status: json['status']?.toString() ?? 'PENDING',
+      status: normalizedStatus,
+      doctorAvatarUrl: json['doctor_avatar_url']?.toString(),
     );
   }
 }

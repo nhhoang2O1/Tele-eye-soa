@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../providers/doctor_dashboard_provider.dart';
 import '../../widgets/doctor_sidebar.dart';
 import '../../widgets/responsive_scaffold.dart';
+import 'doctor_complete_appointment_screen.dart';
 
 class DoctorTodayScreen extends StatefulWidget {
   const DoctorTodayScreen({super.key});
@@ -14,26 +15,69 @@ class DoctorTodayScreen extends StatefulWidget {
 
 class _DoctorTodayScreenState extends State<DoctorTodayScreen> {
   static const Color brandCyan = Color(0xFF0AA2D1);
+  DateTime _selectedDate = DateTime.now();
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(() => context.read<DoctorDashboardProvider>().loadTodayAppointments());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchAppointments();
+    });
+  }
+
+  void _fetchAppointments() {
+    final dateStr = DateFormat('yyyy-MM-dd').format(_selectedDate);
+    context.read<DoctorDashboardProvider>().loadTodayAppointments(date: dateStr);
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now().subtract(const Duration(days: 365)), // Cho phép xem quá khứ 1 năm
+      lastDate: DateTime.now().add(const Duration(days: 365)),       // Cho phép xem tương lai 1 năm
+      locale: const Locale('vi', 'VN'),
+      builder: (ctx, child) => Theme(
+        data: Theme.of(ctx).copyWith(
+          colorScheme: const ColorScheme.light(primary: brandCyan),
+        ),
+        child: child!,
+      ),
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
+      });
+      _fetchAppointments();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final provider = context.watch<DoctorDashboardProvider>();
-    final dateStr = DateFormat('EEEE, dd/MM/yyyy', 'vi').format(DateTime.now());
+    final dateStr = DateFormat('EEEE, dd/MM/yyyy', 'vi').format(_selectedDate);
 
     final content = Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Lịch hôm nay', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+          const Text('Lịch khám', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
           const SizedBox(height: 4),
-          Text(dateStr, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+          GestureDetector(
+            onTap: () => _selectDate(context),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  dateStr,
+                  style: const TextStyle(fontSize: 13, color: brandCyan, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(width: 4),
+                const Icon(Icons.arrow_drop_down, color: brandCyan, size: 18),
+              ],
+            ),
+          ),
           const SizedBox(height: 20),
           Expanded(
             child: provider.loadingToday
@@ -59,7 +103,7 @@ class _DoctorTodayScreenState extends State<DoctorTodayScreen> {
     );
 
     return ResponsiveScaffold(
-      title: 'Lịch hôm nay',
+      title: 'Lịch khám',
       sidebar: const DoctorSidebar(activeMenu: 'Lịch hôm nay'),
       body: content,
     );
@@ -79,15 +123,11 @@ class _DoctorTodayScreenState extends State<DoctorTodayScreen> {
     // Parse giờ từ slot.start_time (UTC ISO string) → giờ VN
     String timeDisplay = '—';
     final rawStart = slot['start_time']?.toString() ?? apt['start_time']?.toString() ?? '';
-    final rawEnd   = slot['end_time']?.toString()   ?? apt['end_time']?.toString()   ?? '';
+
     if (rawStart.isNotEmpty) {
       try {
         final start = DateTime.parse(rawStart).add(const Duration(hours: 7));
-        final end   = rawEnd.isNotEmpty
-            ? DateTime.parse(rawEnd).add(const Duration(hours: 7))
-            : start.add(const Duration(minutes: 30));
-        timeDisplay = '${start.hour.toString().padLeft(2,'0')}:${start.minute.toString().padLeft(2,'0')}'
-            ' – ${end.hour.toString().padLeft(2,'0')}:${end.minute.toString().padLeft(2,'0')}';
+        timeDisplay = '${start.hour.toString().padLeft(2,'0')}:${start.minute.toString().padLeft(2,'0')}';
       } catch (_) {
         timeDisplay = rawStart.split('T').last.substring(0, 5);
       }
@@ -101,39 +141,89 @@ class _DoctorTodayScreenState extends State<DoctorTodayScreen> {
     }
 
     return Container(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: const Color(0xFFE2E8F0))),
-      child: Row(children: [
-        CircleAvatar(backgroundColor: brandCyan, radius: 22,
-            child: Text(initial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
-        const SizedBox(width: 16),
-        Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(patientName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-          const SizedBox(height: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Row(children: [
-            const Icon(Icons.access_time, size: 13, color: Color(0xFF94A3B8)),
-            const SizedBox(width: 4),
-            Text(timeDisplay, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-          ]),
-        ])),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-          decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(12)),
-          child: Text(badgeText, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: badgeFg)),
-        ),
-        const SizedBox(width: 12),
-        if (status == 'CONFIRMED')
-          ElevatedButton.icon(
-            onPressed: () {},
-            icon: const Icon(Icons.videocam_outlined, size: 16),
-            label: const Text('Vào khám', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: brandCyan, foregroundColor: Colors.white, elevation: 0,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            CircleAvatar(backgroundColor: brandCyan, radius: 22,
+                child: Text(initial, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16))),
+            const SizedBox(width: 12),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(patientName, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+              const SizedBox(height: 4),
+              Row(children: [
+                const Icon(Icons.access_time, size: 13, color: Color(0xFF94A3B8)),
+                const SizedBox(width: 4),
+                Text(timeDisplay, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+              ]),
+            ])),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+              decoration: BoxDecoration(color: badgeBg, borderRadius: BorderRadius.circular(12)),
+              child: Text(badgeText, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: badgeFg)),
             ),
-          ),
-      ]),
+          ]),
+          if (status == 'CONFIRMED' || status == 'IN_PROGRESS') ...[
+            const SizedBox(height: 12),
+            const Divider(height: 1, color: Color(0xFFE2E8F0)),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: status == 'CONFIRMED'
+                  ? ElevatedButton.icon(
+                      onPressed: () async {
+                        final scaffoldMessenger = ScaffoldMessenger.of(context);
+                        try {
+                          final id = int.tryParse(apt['appointment_id']?.toString() ?? '') ?? 0;
+                          if (id > 0) {
+                            await context.read<DoctorDashboardProvider>().startAppointment(id);
+                            scaffoldMessenger.showSnackBar(
+                              const SnackBar(content: Text('Đã bắt đầu ca khám thành công!')),
+                            );
+                          }
+                        } catch (e) {
+                          scaffoldMessenger.showSnackBar(
+                            SnackBar(content: Text('Lỗi: $e'), backgroundColor: Colors.red),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.play_arrow, size: 16),
+                      label: const Text('Bắt đầu khám', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: brandCyan, foregroundColor: Colors.white, elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    )
+                  : ElevatedButton.icon(
+                      onPressed: () async {
+                        final id = int.tryParse(apt['appointment_id']?.toString() ?? '') ?? 0;
+                        if (id > 0) {
+                          final completed = await Navigator.push<bool>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => DoctorCompleteAppointmentScreen(appointmentId: id),
+                            ),
+                          );
+                          if (completed == true && mounted) {
+                            context.read<DoctorDashboardProvider>().loadTodayAppointments();
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.check_circle_outline, size: 16),
+                      label: const Text('Kết thúc khám', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green, foregroundColor: Colors.white, elevation: 0,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                    ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

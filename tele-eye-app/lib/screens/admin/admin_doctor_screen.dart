@@ -1,4 +1,5 @@
 // lib/screens/admin/admin_doctor_screen.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -20,15 +21,22 @@ class _AdminDoctorScreenState extends State<AdminDoctorScreen> {
   final _searchController = TextEditingController();
   final currencyFormatter = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
   String _searchQuery = '';
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     Future.microtask(() => context.read<AdminProvider>().loadDoctors());
+    _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (mounted) {
+        context.read<AdminProvider>().loadDoctors();
+      }
+    });
   }
 
   @override
   void dispose() {
+    _timer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -237,48 +245,50 @@ class _DoctorFormDialogState extends State<_DoctorFormDialog> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 520),
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(isEdit ? 'Chỉnh sửa bác sĩ' : 'Tạo bác sĩ mới',
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-              const SizedBox(height: 24),
-              _field('Họ và tên *', _nameCtrl, hint: 'BS. Nguyễn Văn A'),
-              const SizedBox(height: 14),
-              if (!isEdit) ...[
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(isEdit ? 'Chỉnh sửa bác sĩ' : 'Tạo bác sĩ mới',
+                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
+                const SizedBox(height: 24),
+                _field('Họ và tên *', _nameCtrl, hint: 'BS. Nguyễn Văn A'),
+                const SizedBox(height: 14),
+                if (!isEdit) ...[
+                  Row(children: [
+                    Expanded(child: _field('Email *', _emailCtrl, hint: 'doctor@example.com')),
+                    const SizedBox(width: 14),
+                    Expanded(child: _field('Mật khẩu *', _passwordCtrl, obscure: true)),
+                  ]),
+                  const SizedBox(height: 14),
+                ],
                 Row(children: [
-                  Expanded(child: _field('Email *', _emailCtrl, hint: 'doctor@example.com')),
+                  Expanded(child: _field('Chức danh', _titleCtrl, hint: 'VD: ThS.BS')),
                   const SizedBox(width: 14),
-                  Expanded(child: _field('Mật khẩu *', _passwordCtrl, obscure: true)),
+                  Expanded(child: _field('Số CCHN', _licenseCtrl, hint: 'CCHN-123456')),
                 ]),
                 const SizedBox(height: 14),
+                _field('Phí khám (VNĐ) *', _feeCtrl, hint: '500000', keyboardType: TextInputType.number),
+                const SizedBox(height: 28),
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: [
+                  TextButton(onPressed: () => Navigator.pop(context),
+                      child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B)))),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: _saving ? null : _save,
+                    style: ElevatedButton.styleFrom(backgroundColor: brandCyan, foregroundColor: Colors.white, elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
+                    child: _saving
+                        ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : Text(isEdit ? 'Lưu thay đổi' : 'Tạo bác sĩ', style: const TextStyle(fontWeight: FontWeight.w600)),
+                  ),
+                ]),
               ],
-              Row(children: [
-                Expanded(child: _field('Chức danh', _titleCtrl, hint: 'VD: ThS.BS')),
-                const SizedBox(width: 14),
-                Expanded(child: _field('Số CCHN', _licenseCtrl, hint: 'CCHN-123456')),
-              ]),
-              const SizedBox(height: 14),
-              _field('Phí khám (VNĐ) *', _feeCtrl, hint: '500000', keyboardType: TextInputType.number),
-              const SizedBox(height: 28),
-              Row(mainAxisAlignment: MainAxisAlignment.end, children: [
-                TextButton(onPressed: () => Navigator.pop(context),
-                    child: const Text('Huỷ', style: TextStyle(color: Color(0xFF64748B)))),
-                const SizedBox(width: 12),
-                ElevatedButton(
-                  onPressed: _saving ? null : _save,
-                  style: ElevatedButton.styleFrom(backgroundColor: brandCyan, foregroundColor: Colors.white, elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8))),
-                  child: _saving
-                      ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                      : Text(isEdit ? 'Lưu thay đổi' : 'Tạo bác sĩ', style: const TextStyle(fontWeight: FontWeight.w600)),
-                ),
-              ]),
-            ],
+            ),
           ),
         ),
       ),

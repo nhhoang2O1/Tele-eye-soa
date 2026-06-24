@@ -5,4 +5,5 @@ bootstrapService(BookingServiceModule, {
   name: 'booking-service',
   port: Number(process.env.BOOKING_PORT || 8083),
   globalPrefix: 'api',
+  rabbitmqQueue: 'booking_queue',
 });

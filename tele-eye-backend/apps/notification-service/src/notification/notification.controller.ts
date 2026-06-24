@@ -17,6 +17,16 @@ export class SoaNotificationController {
     console.log('📬 Received test_notification from RabbitMQ:', data);
   }
 
+  @EventPattern('PaymentConfirmed')
+  handlePaymentConfirmed(@Payload() data: any) {
+    return this.notificationService.consumeEvent(data);
+  }
+
+  @EventPattern('AppointmentCompleted')
+  handleAppointmentCompleted(@Payload() data: any) {
+    return this.notificationService.consumeEvent(data);
+  }
+
   @Get('notifications/my')
   findMine(@Req() req: any) {
     const user = requireUser(req);

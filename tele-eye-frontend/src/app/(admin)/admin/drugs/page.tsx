@@ -118,11 +118,11 @@ export default function AdminDrugsPage() {
         <div className="table-wrapper">
           <table className="table">
             <thead>
-              <tr><th>Tên thuốc</th><th>Hoạt chất</th><th>Đơn vị</th><th>Trạng thái</th><th>Thao tác</th></tr>
+              <tr><th>Tên thuốc</th><th>Hoạt chất</th><th>Đơn vị</th><th>Thao tác</th></tr>
             </thead>
             <tbody>
               {loading ? (
-                [...Array(5)].map((_, i) => <tr key={i}><td colSpan={5}><div className="skeleton h-10 rounded" /></td></tr>)
+                [...Array(5)].map((_, i) => <tr key={i}><td colSpan={4}><div className="skeleton h-10 rounded" /></td></tr>)
               ) : filtered.map(drug => (
                 <tr key={drug.drug_id}>
                   <td>
@@ -135,7 +135,6 @@ export default function AdminDrugsPage() {
                   </td>
                   <td className="text-slate-500 text-sm">{drug.active_ingredient || '—'}</td>
                   <td><span className="badge-gray">{drug.unit || '—'}</span></td>
-                  <td><span className={drug.is_active ? 'badge-green' : 'badge-red'}>{drug.is_active ? 'Hoạt động' : 'Ngừng'}</span></td>
                   <td>
                     <div className="flex gap-1">
                       <button onClick={() => handleEdit(drug)} className="btn-ghost btn-sm"><Pencil size={14} /></button>

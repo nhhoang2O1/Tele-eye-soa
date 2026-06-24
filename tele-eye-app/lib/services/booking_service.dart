@@ -13,7 +13,7 @@ class BookingService implements IBookingService {
 
   /// Lấy danh sách slot trống (có filter)
   @override
-  Future<List<Map<String, dynamic>>> getAvailableSlots({
+  Future<Map<String, dynamic>> getAvailableSlots({
     String? date,
     int? doctorId,
     int? specialtyId,
@@ -27,9 +27,7 @@ class BookingService implements IBookingService {
       ApiConfig.calendarSlots,
       queryParams: queryParams.isEmpty ? null : queryParams,
     );
-    return List<Map<String, dynamic>>.from(
-      (response as List).map((e) => Map<String, dynamic>.from(e)),
-    );
+    return Map<String, dynamic>.from(response);
   }
 
   /// Giữ chỗ tạm thời 15 phút
@@ -39,18 +37,37 @@ class BookingService implements IBookingService {
     return Map<String, dynamic>.from(response);
   }
 
-  /// Tạo lịch hẹn + nhận URL thanh toán VNPAY
+  /// Giữ chỗ động theo giờ tự chọn
+  @override
+  Future<Map<String, dynamic>> lockDynamicSlot({
+    required int doctorId,
+    required String dateSlot,
+    required String startTime,
+    required String endTime,
+  }) async {
+    final response = await _api.post('/booking/schedule/lock-dynamic', body: {
+      'doctor_id': doctorId,
+      'date_slot': dateSlot,
+      'start_time': startTime,
+      'end_time': endTime,
+    });
+    return Map<String, dynamic>.from(response);
+  }
+
+  /// Tạo lịch hẹn
   @override
   Future<Map<String, dynamic>> createAppointment({
     required int slotId,
     String? description,
     List<String>? medicalFiles,
+    String? paymentMethod,
   }) async {
     final body = <String, dynamic>{
       'slot_id': slotId,
     };
     if (description != null) body['description'] = description;
     if (medicalFiles != null) body['medical_files'] = medicalFiles;
+    if (paymentMethod != null) body['payment_method'] = paymentMethod;
 
     final response = await _api.post(ApiConfig.createAppointment, body: body);
     return Map<String, dynamic>.from(response);

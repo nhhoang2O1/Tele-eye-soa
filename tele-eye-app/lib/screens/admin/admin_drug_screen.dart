@@ -149,20 +149,6 @@ class _AdminDrugScreenState extends State<AdminDrugScreen> {
               decoration: BoxDecoration(color: const Color(0xFFF1F5F9), borderRadius: BorderRadius.circular(6)),
               child: Text(unit, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: Color(0xFF475569))),
             ),
-            // Trạng thái badge
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: isActive ? const Color(0xFFD1FAE5) : const Color(0xFFFFE4E6),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.circle, size: 6, color: isActive ? const Color(0xFF059669) : Colors.red),
-                const SizedBox(width: 4),
-                Text(isActive ? 'Hoạt động' : 'Dừng dùng',
-                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: isActive ? const Color(0xFF047857) : Colors.red)),
-              ]),
-            ),
           ]),
         ])),
         // Actions

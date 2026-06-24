@@ -5,6 +5,7 @@ import '../../models/doctor_model.dart';
 import '../../widgets/app_sidebar.dart';
 import '../../widgets/responsive_scaffold.dart';
 import 'book_appointment_screen.dart';
+import '../../widgets/doctor_avatar.dart';
 
 class DoctorDetailScreen extends StatelessWidget {
   final DoctorModel doctor;
@@ -27,12 +28,7 @@ class DoctorDetailScreen extends StatelessWidget {
       decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16), border: Border.all(color: const Color(0xFFE2E8F0))),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Container(
-            width: 72, height: 72,
-            decoration: BoxDecoration(color: brandCyan.withOpacity(0.15), borderRadius: BorderRadius.circular(18)),
-            alignment: Alignment.center,
-            child: Text(initial, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: brandCyan)),
-          ),
+          buildDoctorAvatar(doctor.avatarUrl, doctor.fullName, 72, borderRadius: 18),
           const SizedBox(width: 16),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(doctor.fullName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
@@ -52,7 +48,7 @@ class DoctorDetailScreen extends StatelessWidget {
           const SizedBox(width: 20),
           _buildStat(Icons.people_outline, brandCyan, '200+', 'Bệnh nhân'),
           const SizedBox(width: 20),
-          _buildStat(Icons.workspace_premium_outlined, const Color(0xFF8B5CF6), '5+ năm', 'Kinh nghiệm'),
+          _buildStat(Icons.workspace_premium_outlined, const Color(0xFF8B5CF6), '${doctor.experienceYears} năm', 'Kinh nghiệm'),
         ]),
         const SizedBox(height: 16),
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -70,35 +66,44 @@ class DoctorDetailScreen extends StatelessWidget {
       ]),
     );
 
+    final String bioText = doctor.bio != null && doctor.bio!.trim().isNotEmpty
+        ? doctor.bio!
+        : 'Bác sĩ ${doctor.fullName} là chuyên gia nhãn khoa với nhiều năm kinh nghiệm trong lĩnh vực khám và điều trị các bệnh lý về mắt.';
+
+    final bioPanel = _buildInfoPanel(
+      title: 'Giới thiệu',
+      icon: Icons.info_outline,
+      child: Text(
+        bioText,
+        style: const TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.7),
+      ),
+    );
+
+    final schedulePanel = _buildInfoPanel(
+      title: 'Lịch khám',
+      icon: Icons.schedule,
+      child: const Text(
+        'Bác sĩ trực theo các ca đăng ký hàng tuần. Vui lòng nhấn "Đặt lịch khám" để chọn ngày và xem chi tiết các ca trực khả dụng.',
+        style: TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.6),
+      ),
+    );
+
     final infoSection = isTablet
-        ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Expanded(flex: 2, child: _buildInfoPanel(title: 'Giới thiệu', icon: Icons.info_outline, child: Text(
-              'Bác sĩ ${doctor.fullName} là chuyên gia nhãn khoa với nhiều năm kinh nghiệm trong lĩnh vực khám và điều trị các bệnh lý về mắt.',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.7),
-            ))),
-            const SizedBox(width: 16),
-            Expanded(child: _buildInfoPanel(title: 'Lịch khám', icon: Icons.schedule, child: Column(children: [
-              _buildScheduleRow('Thứ 2 – Thứ 6', '08:00 – 17:00'),
-              const SizedBox(height: 8),
-              _buildScheduleRow('Thứ 7', '08:00 – 12:00'),
-              const SizedBox(height: 8),
-              _buildScheduleRow('Chủ nhật', 'Nghỉ'),
-            ]))),
-          ])
-        : Column(children: [
-            _buildInfoPanel(title: 'Giới thiệu', icon: Icons.info_outline, child: Text(
-              'Bác sĩ ${doctor.fullName} là chuyên gia nhãn khoa với nhiều năm kinh nghiệm.',
-              style: const TextStyle(fontSize: 14, color: Color(0xFF475569), height: 1.7),
-            )),
-            const SizedBox(height: 12),
-            _buildInfoPanel(title: 'Lịch khám', icon: Icons.schedule, child: Column(children: [
-              _buildScheduleRow('Thứ 2 – Thứ 6', '08:00 – 17:00'),
-              const SizedBox(height: 8),
-              _buildScheduleRow('Thứ 7', '08:00 – 12:00'),
-              const SizedBox(height: 8),
-              _buildScheduleRow('Chủ nhật', 'Nghỉ'),
-            ])),
-          ]);
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 2, child: bioPanel),
+              const SizedBox(width: 16),
+              Expanded(child: schedulePanel),
+            ],
+          )
+        : Column(
+            children: [
+              bioPanel,
+              const SizedBox(height: 12),
+              schedulePanel,
+            ],
+          );
 
     final content = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 80),

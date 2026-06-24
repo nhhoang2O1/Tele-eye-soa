@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { Save, Stethoscope } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
@@ -13,7 +14,20 @@ interface DoctorProfileForm {
 }
 
 export default function DoctorProfilePage() {
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm<DoctorProfileForm>();
+  const { register, handleSubmit, reset, formState: { isSubmitting } } = useForm<DoctorProfileForm>();
+
+  useEffect(() => {
+    doctorApi.getSelf()
+      .then(res => {
+        reset({
+          phone_number: res.data.phone_number || '',
+          bio: res.data.bio || '',
+          experience_years: res.data.experience_years || 0,
+          avatar_url: res.data.avatar_url || '',
+        });
+      })
+      .catch(() => {});
+  }, [reset]);
 
   const onSubmit = async (data: DoctorProfileForm) => {
     try {

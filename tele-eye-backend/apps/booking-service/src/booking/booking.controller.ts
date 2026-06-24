@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req } from '@nestjs/common';
+import { EventPattern, Payload } from '@nestjs/microservices';
 import { BookingService } from './booking.service';
 
 @Controller()
@@ -40,6 +41,11 @@ export class BookingController {
     return this.bookingService.lockSlot(req, +id);
   }
 
+  @Post('booking/schedule/lock-dynamic')
+  lockDynamicSlot(@Req() req: any, @Body() dto: any) {
+    return this.bookingService.lockDynamicSlot(req, dto);
+  }
+
   @Post('booking/schedule/generate-slots')
   generateSlots() {
     return this.bookingService.generateSlots();
@@ -61,8 +67,8 @@ export class BookingController {
   }
 
   @Get('booking/appointments/doctor/today')
-  getDoctorToday(@Req() req: any) {
-    return this.bookingService.getDoctorToday(req);
+  getDoctorToday(@Req() req: any, @Query('date') date?: string) {
+    return this.bookingService.getDoctorToday(req, date);
   }
 
   @Patch('booking/appointments/:id/start')
@@ -88,6 +94,15 @@ export class BookingController {
   @Post('internal/appointments/:id/payment-confirmed')
   confirmPayment(@Param('id') id: string, @Body() body: any) {
     return this.bookingService.confirmPayment(+id, body);
+  }
+
+  @EventPattern('payment_confirmed')
+  handlePaymentConfirmed(@Payload() data: any) {
+    return this.bookingService.confirmPayment(Number(data.appointmentId), {
+      transactionId: data.transactionId,
+      amount: data.amount,
+      paidAt: data.paidAt,
+    });
   }
 
   @Get('internal/appointments/:id')

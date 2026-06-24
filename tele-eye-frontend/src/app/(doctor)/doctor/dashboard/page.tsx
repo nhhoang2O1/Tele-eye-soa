@@ -115,11 +115,6 @@ export default function DoctorDashboard() {
                     )}
                     {appt.status === 'IN_PROGRESS' && (
                       <>
-                        {appt.meeting_link && (
-                          <a href={appt.meeting_link} target="_blank" rel="noopener" className="btn-secondary btn-sm">
-                            <Video size={14} /> Vào phòng
-                          </a>
-                        )}
                         <button onClick={() => setCompleting(appt)} className="btn-primary btn-sm">
                           <CheckCircle2 size={14} /> Kết thúc
                         </button>

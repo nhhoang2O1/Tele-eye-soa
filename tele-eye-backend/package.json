@@ -15,6 +15,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start --watch",
     "start:soa": "node scripts/start-soa.js",
+    "start:soa:prod": "node scripts/start-soa.js --prod",
     "start:dev:server": "nest start --watch",
     "start:dev": "node scripts/start-pay.js",
     "start:debug": "nest start --debug --watch",

@@ -94,8 +94,7 @@ class AppointmentProvider extends ChangeNotifier {
           final endDt = endTime.toString().isNotEmpty
               ? DateTime.parse(endTime.toString()).add(const Duration(hours: 7))
               : startDt.add(const Duration(minutes: 30));
-          time =
-              '${DateFormat('HH:mm').format(startDt)} - ${DateFormat('HH:mm').format(endDt)}';
+          time = DateFormat('HH:mm').format(startDt);
         } catch (_) {
           time = startTime.toString().split('T').last.substring(0, 5);
         }
@@ -109,6 +108,14 @@ class AppointmentProvider extends ChangeNotifier {
     final fee =
         rawFee is int ? rawFee : int.tryParse(rawFee.toString()) ?? 0;
 
+    String? doctorAvatarUrl;
+    if (json['doctor'] != null) {
+      doctorAvatarUrl = json['doctor']['avatar_url'];
+    }
+
+    final String rawStatus = json['status']?.toString() ?? 'PENDING_PAYMENT';
+    final String normalizedStatus = rawStatus == 'PENDING' ? 'PENDING_PAYMENT' : rawStatus;
+
     return {
       'id': json['appointment_id'] ?? json['id'] ?? 0,
       'doctor_name': doctorName,
@@ -116,7 +123,8 @@ class AppointmentProvider extends ChangeNotifier {
       'date': date,
       'time': time,
       'fee': fee,
-      'status': json['status'] ?? 'PENDING',
+      'status': normalizedStatus,
+      'doctor_avatar_url': doctorAvatarUrl,
     };
   }
 }

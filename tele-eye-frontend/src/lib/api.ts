@@ -68,6 +68,7 @@ export const patientApi = {
 export const doctorApi = {
   getAll: () => api.get('/profile/doctors'),
   create: (data: object) => api.post('/profile/doctors', data),
+  getSelf: () => api.get('/profile/doctors/me'),
   updateSelf: (data: object) => api.patch('/profile/doctors/me', data),
   updateByAdmin: (id: number, data: object) =>
     api.patch(`/profile/doctors/${id}`, data),
@@ -87,6 +88,8 @@ export const scheduleApi = {
     api.get('/booking/schedule/calendar-slots', { params }),
   lockSlot: (slotId: number) =>
     api.patch(`/booking/schedule/calendar-slots/${slotId}/lock`),
+  lockDynamicSlot: (data: { doctor_id: number; date_slot: string; start_time: string; end_time: string }) =>
+    api.post('/booking/schedule/lock-dynamic', data),
   // FIX: Sinh slot thực tế ngay sau khi bác sĩ lưu lịch
   generateSlots: () =>
     api.post('/booking/schedule/generate-slots'),
@@ -94,7 +97,7 @@ export const scheduleApi = {
 
 // ===== APPOINTMENTS =====
 export const appointmentApi = {
-  create: (data: { slot_id: number; description: string; medical_files?: string[] }) =>
+  create: (data: { slot_id: number; description: string; medical_files?: string[]; payment_method?: string }) =>
     api.post('/booking/appointments', data),
   getPaymentStatus: (id: number) =>
     api.get(`/booking/appointments/${id}/payment-status`),
@@ -121,4 +124,9 @@ export const drugApi = {
 // ===== ADMIN =====
 export const adminApi = {
   getStats: () => api.get('/profile/admin/stats'),
+};
+
+// ===== NOTIFICATIONS =====
+export const notificationApi = {
+  getMine: () => api.get('/notifications/my'),
 };

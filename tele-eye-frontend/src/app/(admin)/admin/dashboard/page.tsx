@@ -5,12 +5,25 @@ import { Users, Pill, Calendar, TrendingUp } from 'lucide-react';
 import DashboardLayout from '@/components/layout/DashboardLayout';
 import Link from 'next/link';
 import { adminApi } from '@/lib/api';
+import { cn } from '@/lib/utils';
+
+interface RevenueDay {
+  date: string;
+  amount: number;
+}
+
+interface RevenueMonth {
+  month: string;
+  amount: number;
+}
 
 interface AdminStats {
   total_doctors: number;
   total_drugs: number;
   today_appointments: number;
   total_revenue: number;
+  revenue_by_day: RevenueDay[];
+  revenue_by_month: RevenueMonth[];
 }
 
 function formatRevenue(amount: number) {
@@ -21,12 +34,26 @@ function formatRevenue(amount: number) {
   }).format(amount);
 }
 
+function formatChartLabel(label: string, mode: 'day' | 'month') {
+  if (mode === 'day') {
+    const parts = label.split('-');
+    if (parts.length === 3) return `${parts[2]}/${parts[1]}`;
+    return label;
+  } else {
+    const parts = label.split('-');
+    if (parts.length === 2) return `Tháng ${parts[1]}`;
+    return label;
+  }
+}
+
 export default function AdminDashboard() {
   const [stats, setStats] = useState<AdminStats>({
     total_doctors: 0,
     total_drugs: 0,
     today_appointments: 0,
     total_revenue: 0,
+    revenue_by_day: [],
+    revenue_by_month: [],
   });
   const [loading, setLoading] = useState(true);
 
@@ -42,6 +69,8 @@ export default function AdminDashboard() {
           total_drugs: Number(statsRes.data?.total_drugs || 0),
           today_appointments: Number(statsRes.data?.today_appointments || 0),
           total_revenue: Number(statsRes.data?.total_revenue || 0),
+          revenue_by_day: statsRes.data?.revenue_by_day || [],
+          revenue_by_month: statsRes.data?.revenue_by_month || [],
         });
       })
       .finally(() => {
@@ -76,11 +105,11 @@ export default function AdminDashboard() {
       href: '#',
     },
     {
-      label: 'Doanh thu',
+      label: 'Doanh thu (Xem chi tiết)',
       value: loading ? '...' : formatRevenue(stats.total_revenue),
       icon: <TrendingUp size={22} className="text-violet-500" />,
       bg: 'bg-violet-50',
-      href: '#',
+      href: '/admin/stats',
     },
   ];
 

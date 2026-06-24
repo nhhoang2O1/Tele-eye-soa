@@ -37,9 +37,12 @@ export default function AppointmentsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const filtered = appointments.filter(
-    a => filter === 'ALL' || a.status === filter,
-  );
+  const filtered = appointments.filter(a => {
+    if (filter === 'ALL') return true;
+    if (filter === 'CONFIRMED') return a.status === 'CONFIRMED' || a.status === 'IN_PROGRESS';
+    if (filter === 'CANCELLED') return a.status === 'CANCELLED' || a.status === 'REFUNDED';
+    return a.status === filter;
+  });
 
   return (
     <DashboardLayout allowedRoles={['PATIENT']}>
@@ -81,7 +84,7 @@ export default function AppointmentsPage() {
               ? new Date(appt.slot.date_slot).toLocaleDateString('vi-VN')
               : '—';
             const timeStr = appt.slot
-              ? `${appt.slot.start_time} – ${appt.slot.end_time}`
+              ? appt.slot.start_time
               : '—';
             const doctorName = appt.doctor?.full_name ?? '—';
             const specializations: any[] = (appt.doctor as any)?.specializations ?? [];
@@ -133,16 +136,6 @@ export default function AppointmentsPage() {
                       </div>
                     )}
 
-                    {appt.status === 'CONFIRMED' && appt.meeting_link && (
-                      <a
-                        href={appt.meeting_link}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="btn-primary text-xs flex items-center gap-1 px-3 py-1.5"
-                      >
-                        <Video size={13} /> Vào phòng khám
-                      </a>
-                    )}
 
                     {appt.status === 'COMPLETED' && (
                       <Link

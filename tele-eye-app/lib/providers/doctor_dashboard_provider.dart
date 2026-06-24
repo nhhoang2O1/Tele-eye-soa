@@ -36,12 +36,12 @@ class DoctorDashboardProvider extends ChangeNotifier {
 
   // ==================== ACTIONS ====================
 
-  Future<void> loadTodayAppointments() async {
+  Future<void> loadTodayAppointments({String? date}) async {
     _loadingToday = true;
     _todayError = null;
     notifyListeners();
     try {
-      _todayAppointments = await _service.getTodayAppointments();
+      _todayAppointments = await _service.getTodayAppointments(date: date);
     } catch (e) {
       _todayError = e.toString();
     } finally {
@@ -94,5 +94,15 @@ class DoctorDashboardProvider extends ChangeNotifier {
   Future<void> updateProfile(Map<String, dynamic> body) async {
     await _service.updateProfile(body);
     await loadProfile();
+  }
+
+  Future<void> startAppointment(int appointmentId) async {
+    await _service.startAppointment(appointmentId);
+    await loadTodayAppointments();
+  }
+
+  Future<void> completeAppointment(int appointmentId, Map<String, dynamic> data) async {
+    await _service.completeAppointment(appointmentId, data);
+    await loadTodayAppointments();
   }
 }

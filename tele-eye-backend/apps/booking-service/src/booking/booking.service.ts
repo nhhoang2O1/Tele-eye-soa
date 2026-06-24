@@ -4,9 +4,11 @@ import {
   Injectable,
   NotFoundException,
   Logger,
+  Inject,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { ConfigService } from '@nestjs/config';
+import { ClientProxy } from '@nestjs/microservices';
 import { AppointmentStatus, SlotStatus } from '@prisma/booking-client';
 import { BookingPrismaService } from '../../../../libs/soa-prisma/src';
 import { InternalHttpClient, requireUser } from '../../../../libs/soa-runtime/src/http-client';
@@ -18,6 +20,8 @@ export class BookingService {
   constructor(
     private readonly prisma: BookingPrismaService,
     private readonly configService: ConfigService,
+    @Inject('REPORTING_RMQ_CLIENT') private readonly reportingClient: ClientProxy,
+    @Inject('NOTIFICATION_RMQ_CLIENT') private readonly notificationClient: ClientProxy,
   ) {
     this.http = new InternalHttpClient(configService);
   }
@@ -116,15 +120,27 @@ export class BookingService {
     });
     const slots = await this.prisma.systemTimeSlot.findMany();
     const slotMap = new Map(slots.map((slot) => [slot.slot_template_id, slot]));
-    return rows.map((row) => {
-      const slot = slotMap.get(row.slot_template_id);
-      return {
-        ...row,
-        shift_name: slot?.shift_name,
+    
+    const grouped = rows.reduce((acc, curr) => {
+      const day = curr.day_of_week;
+      if (!acc[day]) {
+        acc[day] = {
+          day_of_week: day,
+          slots: [],
+        };
+      }
+      const slot = slotMap.get(curr.slot_template_id);
+      acc[day].slots.push({
+        availability_id: curr.availability_id,
+        slot_template_id: curr.slot_template_id,
+        shift_name: slot?.shift_name || null,
         start_time: slot?.start_time ? this.formatTimeString(new Date(slot.start_time)) : null,
         end_time: slot?.end_time ? this.formatTimeString(new Date(slot.end_time)) : null,
-      };
-    });
+      });
+      return acc;
+    }, {} as Record<number, any>);
+
+    return Object.values(grouped);
   }
 
   async deleteAvailability(req: any, id: number) {
@@ -142,21 +158,62 @@ export class BookingService {
     });
   }
 
-  async getAvailableSlots(query: any) {
-    const where: any = {
-      status: { in: [SlotStatus.AVAILABLE, SlotStatus.LOCKED] },
-    };
-    if (query.date) where.date_slot = this.startOfDay(new Date(query.date));
-    if (query.doctorId) where.doctor_id = Number(query.doctorId);
-
-    const slots = await this.prisma.doctorCalendarSlots.findMany({
-      where,
-      orderBy: [{ date_slot: 'asc' }, { start_time: 'asc' }],
+  async cleanExpiredLocks() {
+    await this.prisma.doctorCalendarSlots.deleteMany({
+      where: {
+        status: SlotStatus.LOCKED,
+        locked_expires_at: { lt: new Date() },
+      },
     });
-    const doctors = await this.doctorsByIds([...new Set(slots.map((slot) => slot.doctor_id))]);
-    const doctorMap = new Map(doctors.map((doctor: any) => [doctor.doctor_id, doctor]));
+  }
 
-    return slots.map((slot) => this.formatSlot(slot, doctorMap.get(slot.doctor_id)));
+  async getAvailableSlots(query: any) {
+    await this.cleanExpiredLocks();
+    const date = this.startOfDay(new Date(query.date));
+    const doctorId = Number(query.doctorId);
+
+    // Get doctor's availability for that day of week
+    const dayOfWeek = date.getDay();
+    const availabilities = await this.prisma.doctorAvailability.findMany({
+      where: { doctor_id: doctorId, day_of_week: dayOfWeek, is_enabled: true },
+    });
+
+    const templates = await this.prisma.systemTimeSlot.findMany({
+      where: {
+        slot_template_id: { in: availabilities.map((a) => a.slot_template_id) },
+        is_active: true,
+      },
+    });
+
+    // Get occupied slots (Booked or valid Locked slots) on this date
+    const occupied = await this.prisma.doctorCalendarSlots.findMany({
+      where: {
+        doctor_id: doctorId,
+        date_slot: date,
+        status: { in: [SlotStatus.BOOKED, SlotStatus.LOCKED] },
+      },
+      orderBy: { start_time: 'asc' },
+    });
+
+    // Get doctor consultation fee
+    const doctors = await this.doctorsByIds([doctorId]);
+    const doctor = doctors.find((d: any) => d.doctor_id === doctorId);
+    const fee = doctor?.consultation_fee ? Number(doctor.consultation_fee) : 300000;
+
+    return {
+      shifts: templates.map((t) => ({
+        shift_name: t.shift_name,
+        start_time: this.formatTimeString(new Date(t.start_time)),
+        end_time: this.formatTimeString(new Date(t.end_time)),
+      })),
+      occupied: occupied.map((s) => ({
+        slot_id: s.slot_id,
+        start_time: this.formatTimeString(new Date(s.start_time)),
+        end_time: this.formatTimeString(new Date(s.end_time)),
+      })),
+      consultation_fee: fee,
+      doctor: doctor || null,
+    };
   }
 
   async lockSlot(req: any, slotId: number) {
@@ -180,56 +237,102 @@ export class BookingService {
     });
   }
 
-  async generateSlots(startDate = new Date(), days = 14) {
+  async lockDynamicSlot(req: any, dto: { doctor_id: number; date_slot: string; start_time: string; end_time: string }) {
+    const user = requireUser(req, ['PATIENT']);
+    await this.cleanExpiredLocks();
+
+    const doctorId = Number(dto.doctor_id);
+    const dateSlot = this.startOfDay(new Date(dto.date_slot));
+    const reqStart = this.time(dto.start_time);
+    const reqEnd = this.time(dto.end_time);
+
+    // Validate that requested slot is not in the past
+    const requestedStartDateTime = new Date(Date.UTC(
+      dateSlot.getUTCFullYear(),
+      dateSlot.getUTCMonth(),
+      dateSlot.getUTCDate(),
+      reqStart.getUTCHours(),
+      reqStart.getUTCMinutes()
+    ));
+
+    if (requestedStartDateTime.getTime() <= Date.now()) {
+      throw new BadRequestException('Không thể đặt lịch cho khung giờ trong quá khứ hoặc thời điểm hiện tại');
+    }
+
+    // 1. Verify that requested range is within the doctor's shifts
+    const dayOfWeek = dateSlot.getDay();
     const availabilities = await this.prisma.doctorAvailability.findMany({
-      where: { is_enabled: true },
+      where: { doctor_id: doctorId, day_of_week: dayOfWeek, is_enabled: true },
     });
     const templates = await this.prisma.systemTimeSlot.findMany({
-      where: { is_active: true },
+      where: {
+        slot_template_id: { in: availabilities.map((a) => a.slot_template_id) },
+        is_active: true,
+      },
     });
-    const templateMap = new Map(templates.map((template) => [template.slot_template_id, template]));
-    const endDate = new Date(startDate);
-    endDate.setDate(endDate.getDate() + days);
-    let count = 0;
 
-    const doctorIds = [...new Set(availabilities.map((a) => a.doctor_id))];
-    const doctors = await this.doctorsByIds(doctorIds);
-    const doctorMap = new Map(doctors.map((d: any) => [d.doctor_id, d]));
-
-    for (const day of this.daysBetween(startDate, endDate)) {
-      const dayOfWeek = day.getDay();
-      for (const availability of availabilities.filter((item) => item.day_of_week === dayOfWeek)) {
-        const template = templateMap.get(availability.slot_template_id);
-        if (!template) continue;
-
-        const doctor = doctorMap.get(availability.doctor_id);
-        const price = doctor?.consultation_fee ? Number(doctor.consultation_fee) : 300000;
-
-        await this.prisma.doctorCalendarSlots.upsert({
-          where: {
-            doctor_id_date_slot_start_time: {
-              doctor_id: availability.doctor_id,
-              date_slot: day,
-              start_time: template.start_time,
-            },
-          },
-          update: {
-            price: price,
-          },
-          create: {
-            doctor_id: availability.doctor_id,
-            date_slot: day,
-            start_time: template.start_time,
-            end_time: template.end_time,
-            price: price,
-            status: SlotStatus.AVAILABLE,
-          },
-        });
-        count += 1;
+    let withinShift = false;
+    for (const temp of templates) {
+      const shiftStart = new Date(temp.start_time);
+      const shiftEnd = new Date(temp.end_time);
+      if (shiftStart.getTime() <= reqStart.getTime() && reqEnd.getTime() <= shiftEnd.getTime()) {
+        withinShift = true;
+        break;
       }
     }
 
-    return { generated: count };
+    if (!withinShift) {
+      throw new BadRequestException('Khung giờ chọn phải nằm trong ca trực của bác sĩ');
+    }
+
+    // 2. Verify that there's no overlap with occupied slots
+    const occupied = await this.prisma.doctorCalendarSlots.findMany({
+      where: {
+        doctor_id: doctorId,
+        date_slot: dateSlot,
+        status: { in: [SlotStatus.BOOKED, SlotStatus.LOCKED] },
+      },
+    });
+
+    for (const occ of occupied) {
+      const occStart = new Date(occ.start_time).getTime();
+      const occEnd = new Date(occ.end_time).getTime();
+      if (reqStart.getTime() < occEnd && occStart < reqEnd.getTime()) {
+        throw new BadRequestException('Khung giờ này đã bị trùng lịch, vui lòng chọn giờ khác');
+      }
+    }
+
+    // 3. Find if doctor exists to set fee/price
+    const doctors = await this.doctorsByIds([doctorId]);
+    const doctor = doctors.find((d: any) => d.doctor_id === doctorId);
+    const price = doctor?.consultation_fee ? Number(doctor.consultation_fee) : 300000;
+
+    // 4. Create locked slot
+    const slot = await this.prisma.doctorCalendarSlots.create({
+      data: {
+        doctor_id: doctorId,
+        date_slot: dateSlot,
+        start_time: reqStart,
+        end_time: reqEnd,
+        status: SlotStatus.LOCKED,
+        price,
+        is_locked: true,
+        locked_by_user_id: user.userId,
+        locked_expires_at: new Date(Date.now() + 15 * 60 * 1000), // 15 minutes lock
+      },
+    });
+
+    return {
+      slot_id: slot.slot_id,
+      start_time: this.formatTimeString(new Date(slot.start_time)),
+      end_time: this.formatTimeString(new Date(slot.end_time)),
+      price: Number(slot.price),
+    };
+  }
+
+  async generateSlots(startDate = new Date(), days = 14) {
+    await this.cleanExpiredLocks();
+    return { generated: 0 };
   }
 
   async createAppointment(req: any, dto: any) {
@@ -244,12 +347,15 @@ export class BookingService {
       throw new ForbiddenException('Slot is locked by another patient');
     }
 
+    const isDirect = dto.payment_method === 'DIRECT' || dto.paymentMethod === 'DIRECT';
+    const initialStatus = isDirect ? AppointmentStatus.CONFIRMED : AppointmentStatus.PENDING_PAYMENT;
+
     const appointment = await this.prisma.appointment.create({
       data: {
         slot_id: slot.slot_id,
         patient_id: profile.patient.patient_id,
         doctor_id: slot.doctor_id,
-        status: AppointmentStatus.PENDING_PAYMENT,
+        status: initialStatus,
       },
       include: { slot: true },
     });
@@ -271,6 +377,20 @@ export class BookingService {
       slotId: appointment.slot_id,
       status: appointment.status,
     });
+
+    if (isDirect) {
+      await this.emitReportingEvent('PaymentConfirmed', {
+        appointmentId: appointment.appointment_id,
+        transactionId: `DIRECT-${appointment.appointment_id}`,
+        amount: Number(slot.price),
+        paidAt: new Date().toISOString(),
+      });
+      await this.emitNotificationEvent('PaymentConfirmed', {
+        appointmentId: appointment.appointment_id,
+        patientId: appointment.patient_id,
+        doctorId: appointment.doctor_id,
+      });
+    }
 
     return {
       appointment_id: appointment.appointment_id,
@@ -311,10 +431,11 @@ export class BookingService {
     return this.enrichAppointments(appointments);
   }
 
-  async getDoctorToday(req: any) {
+  async getDoctorToday(req: any, dateStr?: string) {
     const user = requireUser(req, ['DOCTOR']);
     const profile = await this.profileByUser(user.userId);
-    const today = this.startOfDay(new Date());
+    const targetDate = dateStr ? new Date(dateStr) : new Date();
+    const today = this.startOfDay(targetDate);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
 
@@ -322,7 +443,14 @@ export class BookingService {
       where: {
         doctor_id: profile.doctor.doctor_id,
         slot: { date_slot: { gte: today, lt: tomorrow } },
-        status: { in: [AppointmentStatus.CONFIRMED, AppointmentStatus.IN_PROGRESS] },
+        status: {
+          in: [
+            AppointmentStatus.CONFIRMED,
+            AppointmentStatus.IN_PROGRESS,
+            AppointmentStatus.COMPLETED,
+            AppointmentStatus.CANCELLED,
+          ],
+        },
       },
       include: { slot: true },
       orderBy: { slot: { start_time: 'asc' } },
@@ -544,7 +672,7 @@ export class BookingService {
   }
 
   private emitReportingEvent(eventName: string, payload: any) {
-    return this.http.post(`${this.reportingUrl()}/api/internal/events`, {
+    this.reportingClient.emit(eventName, {
       eventName,
       payload,
       occurredAt: new Date().toISOString(),
@@ -552,7 +680,7 @@ export class BookingService {
   }
 
   private emitNotificationEvent(eventName: string, payload: any) {
-    return this.http.post(`${this.notificationUrl()}/api/internal/events`, {
+    this.notificationClient.emit(eventName, {
       eventName,
       payload,
       occurredAt: new Date().toISOString(),

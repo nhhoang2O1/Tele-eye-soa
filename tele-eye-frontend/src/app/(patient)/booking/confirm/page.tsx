@@ -32,6 +32,7 @@ interface ConfirmForm {
 }
 
 export default function BookingConfirmPage() {
+  const [paymentMethod, setPaymentMethod] = useState<'ONLINE' | 'DIRECT'>('ONLINE');
   const [slot, setSlot] = useState<CalendarSlot | null>(null);
   const [loading, setLoading] = useState(false);
   const [appointmentId, setAppointmentId] = useState<number | null>(null);
@@ -147,13 +148,20 @@ export default function BookingConfirmPage() {
       const res = await appointmentApi.create({
         slot_id: slot.slot_id,
         description: data.description,
+        payment_method: paymentMethod,
       });
-      setAppointmentId(res.data.appointment_id);
-      sessionStorage.setItem(
-        APPOINTMENT_STORAGE_KEY,
-        String(res.data.appointment_id),
-      );
-      toast.success('Đặt lịch thành công. Vui lòng quét QR để thanh toán.');
+      if (res.data.status === 'CONFIRMED') {
+        clearBookingSession();
+        setPaymentDone(true);
+        toast.success('Đặt lịch thành công! Lịch hẹn đã được xác nhận.');
+      } else {
+        setAppointmentId(res.data.appointment_id);
+        sessionStorage.setItem(
+          APPOINTMENT_STORAGE_KEY,
+          String(res.data.appointment_id),
+        );
+        toast.success('Đặt lịch thành công. Vui lòng quét QR để thanh toán.');
+      }
     } catch (err: unknown) {
       const msg =
         (err as { response?: { data?: { message?: string } } })?.response?.data
@@ -195,8 +203,7 @@ export default function BookingConfirmPage() {
               </p>
             </div>
             <div className="bg-sky-50 rounded-xl p-4 text-sm text-sky-700">
-              Link phòng khám đã được tạo. Hệ thống đang chuyển ông sang mục
-              lịch hẹn của mình.
+              Lịch khám của bạn đã sẵn sàng. Vui lòng đến đúng giờ hẹn. Hệ thống đang chuyển bạn sang mục lịch hẹn của mình.
             </div>
             <div className="flex items-center justify-center gap-2 text-sm text-slate-400">
               <Loader2 size={16} className="animate-spin" />
@@ -435,20 +442,61 @@ export default function BookingConfirmPage() {
             <h2 className="section-title mb-4">Hình thức khám</h2>
             <div className="p-4 bg-sky-50 rounded-xl border-2 border-sky-300 flex items-center gap-3">
               <div className="w-10 h-10 bg-sky-500 rounded-xl flex items-center justify-center">
-                <Video size={18} className="text-white" />
+                <FileText size={18} className="text-white" />
               </div>
               <div>
                 <p className="font-semibold text-sky-700">
-                  Khám trực tuyến qua Video
+                  Khám trực tiếp tại phòng khám
                 </p>
                 <p className="text-xs text-sky-500">
-                  Link phòng khám sẽ hiện trong lịch hẹn sau khi thanh toán.
+                  Đến trực tiếp phòng khám của bác sĩ theo khung giờ đã hẹn.
                 </p>
               </div>
               <CheckCircle2
                 className="ml-auto text-sky-500 shrink-0"
                 size={20}
               />
+            </div>
+          </div>
+
+          <div className="card card-body">
+            <h2 className="section-title mb-4">Phương thức thanh toán</h2>
+            <div className="space-y-3">
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('ONLINE')}
+                className={`w-full p-4 rounded-xl border-2 text-left flex items-center gap-3 transition-all
+                  ${paymentMethod === 'ONLINE' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-600 hover:border-sky-300'}`}
+              >
+                <input
+                  type="radio"
+                  checked={paymentMethod === 'ONLINE'}
+                  onChange={() => {}}
+                  className="accent-sky-500 cursor-pointer"
+                />
+                <div>
+                  <p className="font-semibold text-sm">Thanh toán Online (Quét QR SePay)</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Khởi tạo mã QR chuyển khoản và xác nhận thanh toán trực tuyến tự động.</p>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPaymentMethod('DIRECT')}
+                className={`w-full p-4 rounded-xl border-2 text-left flex items-center gap-3 transition-all
+                  ${paymentMethod === 'DIRECT' ? 'border-sky-500 bg-sky-50 text-sky-700' : 'border-slate-200 text-slate-600 hover:border-sky-300'}`}
+              >
+                <input
+                  type="radio"
+                  checked={paymentMethod === 'DIRECT'}
+                  onChange={() => {}}
+                  className="accent-sky-500 cursor-pointer"
+                />
+                <div>
+                  <p className="font-semibold text-sm">Thanh toán trực tiếp khi đến khám</p>
+                  <p className="text-xs text-slate-400 mt-0.5">Xác nhận lịch hẹn ngay và thanh toán tại quầy khi đến phòng khám.</p>
+                </div>
+              </button>
             </div>
           </div>
         </div>
@@ -468,10 +516,10 @@ export default function BookingConfirmPage() {
                     : '—',
                 },
                 {
-                  label: 'Giờ khám',
-                  value: `${currentSlot.start_time} – ${currentSlot.end_time}`,
+                  label: 'Giờ bắt đầu',
+                  value: currentSlot.start_time,
                 },
-                { label: 'Hình thức', value: 'Khám online' },
+                { label: 'Hình thức', value: 'Khám trực tiếp' },
               ].map((item) => (
                 <div key={item.label} className="flex justify-between">
                   <span className="text-slate-500">{item.label}</span>
@@ -490,7 +538,7 @@ export default function BookingConfirmPage() {
                 </span>
               </div>
               <p className="text-xs text-slate-400 mt-2 flex items-center gap-1">
-                <QrCode size={12} /> Thanh toán qua chuyển khoản ngân hàng
+                {paymentMethod === 'ONLINE' ? 'Thanh toán chuyển khoản qua QR SePay' : 'Thanh toán trực tiếp tại phòng khám'}
               </p>
             </div>
 
@@ -504,7 +552,7 @@ export default function BookingConfirmPage() {
                 <span className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
               ) : (
                 <>
-                  <QrCode size={16} /> Tiếp tục & Xem QR thanh toán
+                  {paymentMethod === 'ONLINE' ? 'Tiếp tục thanh toán' : 'Xác nhận đặt lịch ngay'}
                 </>
               )}
             </button>

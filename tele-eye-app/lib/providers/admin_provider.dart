@@ -33,6 +33,10 @@ class AdminProvider extends ChangeNotifier {
   int get todayAppointments => _todayAppointments;
   double _totalRevenue = 0;
   double get totalRevenue => _totalRevenue;
+  List<Map<String, dynamic>> _revenueByDay = [];
+  List<Map<String, dynamic>> get revenueByDay => _revenueByDay;
+  List<Map<String, dynamic>> _revenueByMonth = [];
+  List<Map<String, dynamic>> get revenueByMonth => _revenueByMonth;
   bool _loadingStats = false;
   bool get loadingStats => _loadingStats;
 
@@ -112,6 +116,8 @@ class AdminProvider extends ChangeNotifier {
     await loadDrugs();
   }
 
+  // Wait, let's look at the original code's deleteDrug:
+  // _adminService.deleteDrug(drugId) -> yes, let's keep it using _adminService.
   // ==================== ACTIONS - STATS ====================
 
   Future<void> loadStats() async {
@@ -123,6 +129,10 @@ class AdminProvider extends ChangeNotifier {
       _totalDrugs = stats['total_drugs'] ?? 0;
       _todayAppointments = stats['today_appointments'] ?? 0;
       _totalRevenue = (stats['total_revenue'] ?? 0).toDouble();
+      _revenueByDay = List<Map<String, dynamic>>.from(
+          (stats['revenue_by_day'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)));
+      _revenueByMonth = List<Map<String, dynamic>>.from(
+          (stats['revenue_by_month'] as List? ?? []).map((e) => Map<String, dynamic>.from(e)));
     } catch (e) {
       // Giữ giá trị mặc định 0 nếu lỗi
     } finally {

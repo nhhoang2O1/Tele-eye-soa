@@ -8,6 +8,7 @@ import '../../widgets/app_sidebar.dart';
 import '../../widgets/responsive_scaffold.dart';
 import '../medical_records/medical_record_screen.dart';
 import 'payment_qr_screen.dart';
+import '../../widgets/doctor_avatar.dart';
 
 class MyAppointmentsScreen extends StatefulWidget {
   final VoidCallback? onBack;
@@ -40,11 +41,11 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
     if (_selectedTab == 'Chờ thanh toán') {
       filteredAppointments = filteredAppointments.where((a) => a.status == 'PENDING_PAYMENT').toList();
     } else if (_selectedTab == 'Sắp tới') {
-      filteredAppointments = filteredAppointments.where((a) => a.status == 'CONFIRMED').toList();
+      filteredAppointments = filteredAppointments.where((a) => a.status == 'CONFIRMED' || a.status == 'IN_PROGRESS').toList();
     } else if (_selectedTab == 'Đã hoàn thành') {
       filteredAppointments = filteredAppointments.where((a) => a.status == 'COMPLETED').toList();
     } else if (_selectedTab == 'Đã huỷ') {
-      filteredAppointments = filteredAppointments.where((a) => a.status == 'CANCELLED').toList();
+      filteredAppointments = filteredAppointments.where((a) => a.status == 'CANCELLED' || a.status == 'REFUNDED').toList();
     }
 
     final content = Column(
@@ -65,16 +66,51 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
           ),
         ),
         Expanded(
-          child: appointmentProvider.isLoading
-              ? const Center(child: CircularProgressIndicator(color: brandCyan))
-              : filteredAppointments.isEmpty
-                  ? const Center(child: Text('Không có lịch hẹn nào', style: TextStyle(color: Colors.grey)))
-                  : ListView.separated(
-                      padding: const EdgeInsets.all(16),
-                      itemCount: filteredAppointments.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 12),
-                      itemBuilder: (_, index) => _buildAppointmentCard(filteredAppointments[index], brandCyan),
-                    ),
+          child: RefreshIndicator(
+            onRefresh: () => context.read<AppointmentProvider>().loadAppointments(),
+            color: brandCyan,
+            child: appointmentProvider.isLoading
+                ? const Center(child: CircularProgressIndicator(color: brandCyan))
+                : appointmentProvider.error != null
+                    ? Center(
+                        child: SingleChildScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: Container(
+                            height: 300,
+                            alignment: Alignment.center,
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(appointmentProvider.error!, style: const TextStyle(color: Colors.red)),
+                                const SizedBox(height: 12),
+                                ElevatedButton(
+                                  onPressed: () => context.read<AppointmentProvider>().loadAppointments(),
+                                  style: ElevatedButton.styleFrom(backgroundColor: brandCyan, foregroundColor: Colors.white),
+                                  child: const Text('Thử lại'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      )
+                    : filteredAppointments.isEmpty
+                        ? const Center(
+                            child: SingleChildScrollView(
+                              physics: AlwaysScrollableScrollPhysics(),
+                              child: SizedBox(
+                                height: 300,
+                                child: Center(child: Text('Không có lịch hẹn nào', style: TextStyle(color: Colors.grey))),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: const EdgeInsets.all(16),
+                            itemCount: filteredAppointments.length,
+                            separatorBuilder: (_, __) => const SizedBox(height: 12),
+                            itemBuilder: (_, index) => _buildAppointmentCard(filteredAppointments[index], brandCyan),
+                          ),
+          ),
         ),
       ],
     );
@@ -135,6 +171,10 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       badgeBgColor = const Color(0xFFDBEAFE);
       badgeTextColor = const Color(0xFF1D4ED8);
       badgeText = 'Đã xác nhận';
+    } else if (apt.status == 'IN_PROGRESS') {
+      badgeBgColor = const Color(0xFFE0F2FE);
+      badgeTextColor = const Color(0xFF0369A1);
+      badgeText = 'Đang khám';
     } else if (apt.status == 'COMPLETED') {
       badgeBgColor = const Color(0xFFD1FAE5);
       badgeTextColor = const Color(0xFF047857);
@@ -143,6 +183,10 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
       badgeBgColor = const Color(0xFFFEF3C7);
       badgeTextColor = const Color(0xFFB45309);
       badgeText = 'Chờ thanh toán';
+    } else if (apt.status == 'REFUNDED') {
+      badgeBgColor = const Color(0xFFF1F5F9);
+      badgeTextColor = const Color(0xFF475569);
+      badgeText = 'Đã hoàn tiền';
     } else {
       badgeBgColor = const Color(0xFFFEE2E2);
       badgeTextColor = const Color(0xFFB91C1C);
@@ -166,20 +210,7 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Avatar
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFCFF7F2), // Màu cyan nhạt
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Color(0xFF0288D1)),
-                ),
-              ),
+              buildDoctorAvatar(apt.doctorAvatarUrl, apt.doctorName, 48, borderRadius: 12),
               const SizedBox(width: 16),
               
               // Thông tin bác sĩ
@@ -241,23 +272,10 @@ class _MyAppointmentsScreenState extends State<MyAppointmentsScreen> {
             ],
           ),
           
-          // Action button (chỉ hiện nếu status ko phải CANCELLED)
-          if (apt.status != 'CANCELLED') ...[
+          // Action button (chỉ hiện nếu status ko phải CANCELLED hoặc REFUNDED)
+          if (apt.status != 'CANCELLED' && apt.status != 'REFUNDED') ...[
             const SizedBox(height: 20),
-            if (apt.status == 'CONFIRMED')
-              ElevatedButton.icon(
-                onPressed: () {},
-                icon: const Icon(Icons.videocam_outlined, size: 18),
-                label: const Text('Vào phòng khám', style: TextStyle(fontWeight: FontWeight.w600)),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: brandCyan,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                ),
-              )
-            else if (apt.status == 'PENDING_PAYMENT')
+            if (apt.status == 'PENDING_PAYMENT')
               ElevatedButton.icon(
                 onPressed: () {
                   Navigator.push(

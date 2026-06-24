@@ -26,6 +26,9 @@ async function main() {
   const passwordHash = await bcrypt.hash('123456', 10);
   const today = startOfDay(new Date());
   const yesterday = addDays(today, -1);
+  const twoDaysAgo = addDays(today, -2);
+  const threeDaysAgo = addDays(today, -3);
+  const fourDaysAgo = addDays(today, -4);
   const tomorrow = addDays(today, 1);
 
   console.log('[seed:soa] Seeding Identity DB');
@@ -74,7 +77,7 @@ async function main() {
         phone_number: '0901000001',
         bio: 'Chuyen dieu tri khuc xa, kho mat va cham soc mat cho dan van phong.',
         experience_years: 8,
-        avatar_url: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2',
+        avatar_url: null,
         is_verified: true,
         consultation_fee: 300000,
       },
@@ -87,7 +90,7 @@ async function main() {
         phone_number: '0901000002',
         bio: 'Tap trung theo doi vong mac, ton thuong day mat va benh mat man tinh.',
         experience_years: 12,
-        avatar_url: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d',
+        avatar_url: null,
         is_verified: true,
         consultation_fee: 450000,
       },
@@ -130,89 +133,42 @@ async function main() {
   console.log('[seed:soa] Seeding Booking DB');
   await booking.systemTimeSlot.createMany({
     data: [
-      { slot_template_id: 1, shift_name: 'Ca sang 1', start_time: time('08:00'), end_time: time('08:45') },
-      { slot_template_id: 2, shift_name: 'Ca sang 2', start_time: time('09:00'), end_time: time('09:45') },
-      { slot_template_id: 3, shift_name: 'Ca chieu 1', start_time: time('14:00'), end_time: time('14:45') },
-      { slot_template_id: 4, shift_name: 'Ca chieu 2', start_time: time('15:00'), end_time: time('15:45') },
+      { slot_template_id: 1, shift_name: 'Ca 1', start_time: time('07:00'), end_time: time('09:00') },
+      { slot_template_id: 2, shift_name: 'Ca 2', start_time: time('09:00'), end_time: time('11:00') },
+      { slot_template_id: 3, shift_name: 'Ca 3', start_time: time('13:00'), end_time: time('15:00') },
+      { slot_template_id: 4, shift_name: 'Ca 4', start_time: time('15:00'), end_time: time('17:00') },
+      { slot_template_id: 5, shift_name: 'Ca 5', start_time: time('17:00'), end_time: time('19:00') },
     ],
   });
   await booking.doctorAvailability.createMany({
     data: [
       availability(1, 1, today.getDay(), 1, today),
       availability(2, 1, today.getDay(), 2, today),
-      availability(3, 2, today.getDay(), 3, today),
-      availability(4, 2, tomorrow.getDay(), 4, today),
+      availability(3, 1, today.getDay(), 5, today),
+      availability(4, 1, tomorrow.getDay(), 1, today),
+      availability(5, 1, tomorrow.getDay(), 2, today),
+      availability(6, 2, today.getDay(), 3, today),
+      availability(7, 2, today.getDay(), 4, today),
+      availability(8, 2, tomorrow.getDay(), 3, today),
     ],
   });
   await booking.doctorCalendarSlots.createMany({
     data: [
-      calendarSlot(1, 1, today, '08:00', '08:45', 'BOOKED', 300000, true, 4),
-      calendarSlot(2, 1, today, '09:00', '09:45', 'BOOKED', 300000, true, 4),
-      calendarSlot(3, 2, today, '14:00', '14:45', 'BOOKED', 450000, true, 5),
-      calendarSlot(4, 2, yesterday, '15:00', '15:45', 'BOOKED', 450000, true, 5),
-      calendarSlot(5, 1, tomorrow, '08:00', '08:45', 'AVAILABLE', 300000, false, null),
-      calendarSlot(6, 2, tomorrow, '14:00', '14:45', 'AVAILABLE', 450000, false, null),
+      calendarSlot(1, 1, fourDaysAgo, '07:00', '08:00', 'BOOKED', 300000, true, 4),
+      calendarSlot(2, 1, threeDaysAgo, '09:00', '10:00', 'BOOKED', 300000, true, 5),
+      calendarSlot(3, 2, twoDaysAgo, '13:00', '14:00', 'BOOKED', 450000, true, 4),
+      calendarSlot(4, 2, yesterday, '15:00', '16:00', 'BOOKED', 450000, true, 5),
+      calendarSlot(5, 1, today, '17:00', '18:00', 'BOOKED', 300000, true, 4),
     ],
   });
   await booking.appointment.createMany({
     data: [
-      {
-        appointment_id: 1,
-        slot_id: 1,
-        patient_id: 1,
-        doctor_id: 1,
-        status: 'PENDING_PAYMENT',
-        created_at: new Date(),
-      },
-      {
-        appointment_id: 2,
-        slot_id: 2,
-        patient_id: 1,
-        doctor_id: 1,
-        status: 'CONFIRMED',
-        meeting_link: 'https://meet.tele-eye.local/appointment-2',
-        created_at: new Date(),
-      },
-      {
-        appointment_id: 3,
-        slot_id: 3,
-        patient_id: 2,
-        doctor_id: 2,
-        status: 'IN_PROGRESS',
-        meeting_link: 'https://meet.tele-eye.local/appointment-3',
-        created_at: new Date(),
-        actual_start_at: new Date(),
-      },
-      {
-        appointment_id: 4,
-        slot_id: 4,
-        patient_id: 2,
-        doctor_id: 2,
-        status: 'COMPLETED',
-        meeting_link: 'https://meet.tele-eye.local/appointment-4',
-        created_at: yesterday,
-        actual_start_at: addHours(yesterday, 15),
-        actual_end_at: addHours(yesterday, 16),
-      },
-      {
-        appointment_id: 5,
-        slot_id: 5,
-        patient_id: 1,
-        doctor_id: 1,
-        status: 'CANCELLED',
-        cancel_reason: 'Benh nhan doi lich',
-        created_at: yesterday,
-      },
+      { appointment_id: 1, slot_id: 1, patient_id: 1, doctor_id: 1, status: 'COMPLETED', created_at: fourDaysAgo },
+      { appointment_id: 2, slot_id: 2, patient_id: 2, doctor_id: 1, status: 'COMPLETED', created_at: threeDaysAgo },
+      { appointment_id: 3, slot_id: 3, patient_id: 1, doctor_id: 2, status: 'COMPLETED', created_at: twoDaysAgo },
+      { appointment_id: 4, slot_id: 4, patient_id: 2, doctor_id: 2, status: 'COMPLETED', created_at: yesterday },
+      { appointment_id: 5, slot_id: 5, patient_id: 1, doctor_id: 1, status: 'COMPLETED', created_at: today },
     ],
-  });
-  await booking.appointmentReview.create({
-    data: {
-      review_id: 1,
-      appointment_id: 4,
-      patient_id: 2,
-      rating: 5,
-      comment: 'Bac si tu van ky, quy trinh online ro rang.',
-    },
   });
   await resetSequence(booking, 'SystemTimeSlot', 'slot_template_id');
   await resetSequence(booking, 'DoctorAvailability', 'availability_id');
@@ -223,14 +179,20 @@ async function main() {
   console.log('[seed:soa] Seeding Payment DB');
   await payment.transaction.createMany({
     data: [
-      transaction(1, 1, 300000, 'SEPAY-DEMO-0002', 'TELEEYE 2'),
-      transaction(2, 2, 450000, 'SEPAY-DEMO-0004', 'TELEEYE 4'),
+      transaction(1, 4, 300000, 'TRANS-1', 'Thanh toan lich hen #1'),
+      transaction(2, 5, 300000, 'TRANS-2', 'Thanh toan lich hen #2'),
+      transaction(3, 4, 450000, 'TRANS-3', 'Thanh toan lich hen #3'),
+      transaction(4, 5, 450000, 'TRANS-4', 'Thanh toan lich hen #4'),
+      transaction(5, 4, 300000, 'TRANS-5', 'Thanh toan lich hen #5'),
     ],
   });
   await payment.appointmentPayment.createMany({
     data: [
-      { id: 1, appointment_id: 2, transaction_id: 1, amount: 300000 },
-      { id: 2, appointment_id: 4, transaction_id: 2, amount: 450000 },
+      { id: 1, appointment_id: 1, transaction_id: 1, amount: 300000, created_at: fourDaysAgo },
+      { id: 2, appointment_id: 2, transaction_id: 2, amount: 300000, created_at: threeDaysAgo },
+      { id: 3, appointment_id: 3, transaction_id: 3, amount: 450000, created_at: twoDaysAgo },
+      { id: 4, appointment_id: 4, transaction_id: 4, amount: 450000, created_at: yesterday },
+      { id: 5, appointment_id: 5, transaction_id: 5, amount: 300000, created_at: today },
     ],
   });
   await resetSequence(payment, 'Transaction', 'transaction_id');
@@ -246,45 +208,6 @@ async function main() {
       drug(5, 'Sanlein 0.1', 'Sodium hyaluronate', 'lo', 'Nho 5-6 lan/ngay'),
     ],
   });
-  await medical.eyeMedicalRecord.create({
-    data: {
-      record_id: 1,
-      appointment_id: 4,
-      chief_complaint: 'Mo mat khi lam viec may tinh lau',
-      history_of_present_illness: 'Trieu chung tang ve chieu, khong dau nhuc du doi.',
-      diagnosis_od: 'Kho mat muc do nhe',
-      diagnosis_os: 'Kho mat muc do nhe',
-      icd_10_code: 'H04.1',
-      management_plan: 'Nho nuoc mat nhan tao, nghi mat 20-20-20, tai kham sau 2 tuan.',
-      doctor_notes: 'Nen do lai khuc xa neu tinh trang mo mat tiep dien.',
-    },
-  });
-  await medical.glassesPrescription.create({
-    data: {
-      glasses_rx_id: 1,
-      record_id: 1,
-      od_sphere: -1.25,
-      od_cylinder: -0.5,
-      od_axis: 90,
-      os_sphere: -1.0,
-      os_cylinder: -0.25,
-      os_axis: 85,
-      pd: 62,
-      note: 'Kinh chong anh sang xanh khi lam viec may tinh.',
-    },
-  });
-  await medical.drugPrescription.create({
-    data: {
-      drug_rx_id: 1,
-      record_id: 1,
-      items: {
-        create: [
-          { drug_id: 1, quantity: 1, dosage: 'Nho 1 giot moi mat, 4 lan/ngay' },
-          { drug_id: 4, quantity: 14, dosage: 'Uong 1 vien/ngay sau an' },
-        ],
-      },
-    },
-  });
   await resetSequence(medical, 'EyeMedicalRecord', 'record_id');
   await resetSequence(medical, 'Drug', 'drug_id');
   await resetSequence(medical, 'DrugPrescription', 'drug_rx_id');
@@ -292,44 +215,6 @@ async function main() {
   await resetSequence(medical, 'GlassesPrescription', 'glasses_rx_id');
 
   console.log('[seed:soa] Seeding Notification DB');
-  await notification.notificationLog.createMany({
-    data: [
-      {
-        id: 1,
-        user_id: 4,
-        channel: 'IN_APP',
-        subject: 'Lich hen #2 da duoc thanh toan',
-        payload: { appointmentId: 2 },
-        status: 'SENT',
-      },
-      {
-        id: 2,
-        user_id: 5,
-        channel: 'IN_APP',
-        subject: 'Benh an #4 da hoan tat',
-        payload: { appointmentId: 4 },
-        status: 'SENT',
-      },
-    ],
-  });
-  await notification.emailOutbox.createMany({
-    data: [
-      {
-        id: 1,
-        to_email: 'patient.an@tele-eye.vn',
-        subject: 'Tele-Eye xac nhan thanh toan',
-        html: '<p>Lich hen #2 da duoc xac nhan.</p>',
-        status: 'SENT',
-      },
-      {
-        id: 2,
-        to_email: 'patient.ha@tele-eye.vn',
-        subject: 'Tele-Eye gui benh an',
-        html: '<p>Benh an #4 da san sang.</p>',
-        status: 'SENT',
-      },
-    ],
-  });
   await notification.notificationPreference.createMany({
     data: [
       { user_id: 4, email_enabled: true, app_enabled: true },
@@ -345,16 +230,9 @@ async function main() {
       id: 1,
       total_doctors: 2,
       total_drugs: 5,
-      today_appointments: 3,
-      total_revenue: 750000,
+      today_appointments: 1,
+      total_revenue: 1800000,
     },
-  });
-  await reporting.reportingEvent.createMany({
-    data: [
-      event(1, 'AppointmentCreated', { appointmentId: 1 }, today),
-      event(2, 'PaymentConfirmed', { appointmentId: 2, amount: 300000 }, today),
-      event(3, 'MedicalRecordCompleted', { appointmentId: 4 }, yesterday),
-    ],
   });
   await resetSequence(reporting, 'ReportingEvent', 'id');
 

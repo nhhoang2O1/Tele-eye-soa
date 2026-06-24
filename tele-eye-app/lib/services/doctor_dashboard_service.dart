@@ -7,8 +7,9 @@ class DoctorDashboardService implements IDoctorDashboardService {
   final ApiService _api = ApiService();
 
   @override
-  Future<List<Map<String, dynamic>>> getTodayAppointments() async {
-    final response = await _api.get(ApiConfig.doctorTodayAppointments);
+  Future<List<Map<String, dynamic>>> getTodayAppointments({String? date}) async {
+    final queryParams = date != null ? {'date': date} : null;
+    final response = await _api.get(ApiConfig.doctorTodayAppointments, queryParams: queryParams);
     final list = response is List ? response : (response['data'] ?? []);
     return List<Map<String, dynamic>>.from(
       list.map((e) => Map<String, dynamic>.from(e)),
@@ -49,5 +50,19 @@ class DoctorDashboardService implements IDoctorDashboardService {
   @override
   Future<void> updateProfile(Map<String, dynamic> body) async {
     await _api.patch(ApiConfig.doctorProfile, body: body);
+  }
+
+  @override
+  Future<Map<String, dynamic>> startAppointment(int appointmentId) async {
+    final response = await _api.patch(ApiConfig.startAppointment(appointmentId));
+    return Map<String, dynamic>.from(response);
+  }
+
+  @override
+  Future<Map<String, dynamic>> completeAppointment(
+      int appointmentId, Map<String, dynamic> data) async {
+    final response =
+        await _api.patch(ApiConfig.completeAppointment(appointmentId), body: data);
+    return Map<String, dynamic>.from(response);
   }
 }

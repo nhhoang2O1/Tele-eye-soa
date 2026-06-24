@@ -108,6 +108,9 @@ export class GatewayProxyService {
     if (path === '/booking/appointments/webhook/sepay') {
       return '/payment/webhook/sepay';
     }
+    if (path === '/profile/admin/stats') {
+      return '/admin/dashboard/stats';
+    }
 
     return path;
   }

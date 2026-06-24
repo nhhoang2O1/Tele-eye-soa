@@ -23,7 +23,11 @@ export default function AdminDoctorsPage() {
   const load = () => {
     doctorApi.getAll().then(r => { setDoctors(r.data); setLoading(false); }).catch(() => setLoading(false));
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    load();
+    const interval = setInterval(load, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   const onSubmit = async (data: CreateForm) => {
     try {

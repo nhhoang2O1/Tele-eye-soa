@@ -28,10 +28,11 @@ class _DoctorScheduleScreenState extends State<DoctorScheduleScreen> {
 
   // Slot index (backend dùng system_slot_ids là số nguyên)
   final List<String> _slotLabels = [
-    '07:00 - 07:30', '07:30 - 08:00', '08:00 - 08:30', '08:30 - 09:00',
-    '09:00 - 09:30', '09:30 - 10:00', '10:00 - 10:30', '10:30 - 11:00',
-    '13:00 - 13:30', '13:30 - 14:00', '14:00 - 14:30', '14:30 - 15:00',
-    '15:00 - 15:30', '15:30 - 16:00', '16:00 - 16:30', '16:30 - 17:00',
+    'Ca 1 (07:00 - 09:00)',
+    'Ca 2 (09:00 - 11:00)',
+    'Ca 3 (13:00 - 15:00)',
+    'Ca 4 (15:00 - 17:00)',
+    'Ca 5 (17:00 - 19:00)',
   ];
   final Set<int> _selectedSlotIds = {}; // IDs, không phải labels
 

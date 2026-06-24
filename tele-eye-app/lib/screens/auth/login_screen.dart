@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../home/home_screen.dart';
 import '../admin/admin_home_screen.dart';
-import '../doctor/doctor_home_screen.dart';
+import '../doctor/doctor_main_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -272,7 +272,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             if (role == 'ADMIN') {
                               home = const AdminHomeScreen();
                             } else if (role == 'DOCTOR') {
-                              home = const DoctorHomeScreen();
+                              home = const DoctorMainScreen();
                             } else {
                               home = const HomeScreen();
                             }

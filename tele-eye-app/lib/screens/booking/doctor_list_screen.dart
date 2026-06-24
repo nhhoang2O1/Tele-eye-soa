@@ -1,4 +1,5 @@
 // lib/screens/booking/doctor_list_screen.dart
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
@@ -7,6 +8,7 @@ import '../../models/doctor_model.dart';
 import '../../widgets/app_sidebar.dart';
 import '../../widgets/responsive_scaffold.dart';
 import 'doctor_detail_screen.dart';
+import '../../widgets/doctor_avatar.dart';
 
 class DoctorListScreen extends StatefulWidget {
   const DoctorListScreen({super.key});
@@ -17,6 +19,7 @@ class DoctorListScreen extends StatefulWidget {
 
 class _DoctorListScreenState extends State<DoctorListScreen> {
   final currencyFormatter = NumberFormat.currency(locale: 'vi_VN', symbol: '₫');
+  Timer? _timer;
 
   @override
   void initState() {
@@ -25,6 +28,17 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<DoctorProvider>().loadDoctors();
     });
+    _timer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (mounted) {
+        context.read<DoctorProvider>().loadDoctors();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
   }
 
   @override
@@ -119,23 +133,7 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 56,
-                height: 56,
-                decoration: BoxDecoration(
-                  color: brandCyan.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                alignment: Alignment.center,
-                child: Text(
-                  initial,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF0288D1),
-                  ),
-                ),
-              ),
+              buildDoctorAvatar(doc.avatarUrl, doc.fullName, 56, borderRadius: 16),
               const SizedBox(width: 16),
               Expanded(
                 child: Column(
@@ -261,15 +259,7 @@ class _DoctorListScreenState extends State<DoctorListScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Avatar
-            Container(
-              width: 52, height: 52,
-              decoration: BoxDecoration(
-                color: brandCyan.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              alignment: Alignment.center,
-              child: Text(initial, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF0288D1))),
-            ),
+            buildDoctorAvatar(doc.avatarUrl, doc.fullName, 52, borderRadius: 14),
             const SizedBox(width: 12),
             // Info (Expanded = tự co)
             Expanded(

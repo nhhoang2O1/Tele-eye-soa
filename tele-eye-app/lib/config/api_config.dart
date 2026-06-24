@@ -5,9 +5,9 @@ class ApiConfig {
   // Android Emulator: 10.0.2.2:8080
   // iOS Simulator / Web / Desktop: localhost:8080
   static String get baseUrl {
-    if (kIsWeb) return 'http://localhost:8080/api';
-    if (defaultTargetPlatform == TargetPlatform.android) return 'http://10.0.2.2:8080/api';
-    return 'http://localhost:8080/api';
+    if (kIsWeb) return 'http://10.244.160.100:8080/api';
+    if (defaultTargetPlatform == TargetPlatform.android) return 'http://10.244.160.100:8080/api';
+    return 'http://10.244.160.100:8080/api';
   }
 
   // Auth

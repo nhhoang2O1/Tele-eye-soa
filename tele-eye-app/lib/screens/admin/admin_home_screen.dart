@@ -8,6 +8,7 @@ import '../../widgets/admin_sidebar.dart';
 import '../../widgets/responsive_scaffold.dart';
 import 'admin_doctor_screen.dart';
 import 'admin_drug_screen.dart';
+import 'admin_stats_screen.dart';
 
 class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
@@ -70,7 +71,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               const SizedBox(width: 14),
               Expanded(child: _buildStatCard(icon: Icons.calendar_today_outlined, iconColor: const Color(0xFFF59E0B), value: loadingStats ? '...' : '$todayAppts', label: 'Lịch hẹn hôm nay')),
               const SizedBox(width: 14),
-              Expanded(child: _buildStatCard(icon: Icons.trending_up, iconColor: const Color(0xFF8B5CF6), value: loadingStats ? '...' : revenueStr, label: 'Doanh thu')),
+              Expanded(child: _buildStatCard(
+                icon: Icons.trending_up, iconColor: const Color(0xFF8B5CF6),
+                value: loadingStats ? '...' : revenueStr, label: 'Doanh thu',
+                onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen())),
+              )),
             ])
           else
             Column(children: [
@@ -83,7 +88,11 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               Row(children: [
                 Expanded(child: _buildStatCard(icon: Icons.calendar_today_outlined, iconColor: const Color(0xFFF59E0B), value: loadingStats ? '...' : '$todayAppts', label: 'Lịch hôm nay')),
                 const SizedBox(width: 12),
-                Expanded(child: _buildStatCard(icon: Icons.trending_up, iconColor: const Color(0xFF8B5CF6), value: loadingStats ? '...' : revenueStr, label: 'Doanh thu')),
+                Expanded(child: _buildStatCard(
+                  icon: Icons.trending_up, iconColor: const Color(0xFF8B5CF6),
+                  value: loadingStats ? '...' : revenueStr, label: 'Doanh thu',
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const AdminStatsScreen())),
+                )),
               ]),
             ]),
           const SizedBox(height: 20),
@@ -154,9 +163,10 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
     required Color iconColor,
     required String value,
     required String label,
+    VoidCallback? onTap,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
+    final cardWidget = Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -166,22 +176,33 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
       child: Row(
         children: [
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(color: iconColor.withOpacity(0.1), borderRadius: BorderRadius.circular(10)),
-            child: Icon(icon, color: iconColor, size: 22),
+            child: Icon(icon, color: iconColor, size: 20),
           ),
-          const SizedBox(width: 14),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(value, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Color(0xFF1E293B))),
-              const SizedBox(height: 2),
-              Text(label, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-            ],
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(value, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF1E293B)), overflow: TextOverflow.ellipsis),
+                const SizedBox(height: 2),
+                Text(label, style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)), overflow: TextOverflow.ellipsis),
+              ],
+            ),
           ),
         ],
       ),
     );
+
+    if (onTap != null) {
+      return GestureDetector(
+        onTap: onTap,
+        child: cardWidget,
+      );
+    }
+    return cardWidget;
   }
 
   Widget _buildFeatureCard({

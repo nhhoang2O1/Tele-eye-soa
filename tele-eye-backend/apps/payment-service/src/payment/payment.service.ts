@@ -1,5 +1,6 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, Inject } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { ClientProxy } from '@nestjs/microservices';
 import { PaymentPrismaService } from '../../../../libs/soa-prisma/src';
 import { InternalHttpClient } from '../../../../libs/soa-runtime/src/http-client';
 
@@ -10,6 +11,9 @@ export class SoaPaymentService {
   constructor(
     private readonly prisma: PaymentPrismaService,
     private readonly configService: ConfigService,
+    @Inject('BOOKING_RMQ_CLIENT') private readonly bookingClient: ClientProxy,
+    @Inject('REPORTING_RMQ_CLIENT') private readonly reportingClient: ClientProxy,
+    @Inject('NOTIFICATION_RMQ_CLIENT') private readonly notificationClient: ClientProxy,
   ) {
     this.http = new InternalHttpClient(configService);
   }
@@ -60,16 +64,14 @@ export class SoaPaymentService {
       },
     });
 
-    await this.http.post(
-      `${this.bookingUrl()}/api/internal/appointments/${appointmentId}/payment-confirmed`,
-      {
-        transactionId: transaction.transaction_id,
-        amount,
-        paidAt: transaction.created_at,
-      },
-    );
+    this.bookingClient.emit('payment_confirmed', {
+      appointmentId,
+      transactionId: transaction.transaction_id,
+      amount,
+      paidAt: transaction.created_at,
+    });
 
-    await this.emitReportingEvent('PaymentConfirmed', {
+    this.emitReportingEvent('PaymentConfirmed', {
       appointmentId,
       transactionId: transaction.transaction_id,
       amount,
@@ -123,7 +125,7 @@ export class SoaPaymentService {
   }
 
   private emitReportingEvent(eventName: string, payload: any) {
-    return this.http.post(`${this.reportingUrl()}/api/internal/events`, {
+    this.reportingClient.emit(eventName, {
       eventName,
       payload,
       occurredAt: new Date().toISOString(),

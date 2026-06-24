@@ -14,7 +14,12 @@ export default function BookingDoctorsPage() {
   const router = useRouter();
 
   useEffect(() => {
-    doctorApi.getAll().then(r => { setDoctors(r.data); setLoading(false); }).catch(() => setLoading(false));
+    const load = () => {
+      doctorApi.getAll().then(r => { setDoctors(r.data); setLoading(false); }).catch(() => setLoading(false));
+    };
+    load();
+    const interval = setInterval(load, 5000);
+    return () => clearInterval(interval);
   }, []);
 
   const filtered = doctors.filter(d =>
